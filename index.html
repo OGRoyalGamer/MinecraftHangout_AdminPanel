@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — MinecraftHangout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <!-- ADMIN LOGIN GATE (BLOCKS UNAUTHORIZED USERS) -->
+  <div class="login-gate" id="loginGate">
+    <div class="login-card">
+      <div class="login-badge">
+        <i data-lucide="shield-check"></i>
+        <span>Admin Access Only</span>
+      </div>
+      <h1>Minecraft<span>Hangout</span></h1>
+      <p>Sign in with your authorized admin account to control the website.</p>
+
+      <form id="adminLoginForm" class="login-form">
+        <div class="input-group">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input type="email" id="loginEmail" placeholder="Admin Email" required />
+        </div>
+        <div class="input-group">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input type="password" id="loginPassword" placeholder="Password" required />
+        </div>
+        <div class="status-msg hidden" id="loginError"></div>
+        <button type="submit" class="btn-primary full-width" id="loginSubmitBtn">
+          <span>Sign In to Dashboard</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+      </form>
+
+      <a href="https://ogroyalgamer.github.io/MinecraftHangout/" class="back-site-link">← Back to Main Website</a>
+    </div>
+  </div>
+
+  <!-- MAIN ADMIN APP (VISIBLE ONLY AFTER ADMIN LOGIN) -->
+  <div class="admin-app hidden" id="adminApp">
+    <!-- MOBILE BACKDROP -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon"><i data-lucide="shield-alert"></i></div>
+        <div>
+          <div class="brand-title">MH <span>Admin</span></div>
+          <div class="brand-sub">Control Center</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section-label">MAIN MENU</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-tab="mods">
+          <i data-lucide="blocks"></i>
+          <span>Mods Manager</span>
+          <span class="nav-badge" id="badgeMods">0</span>
+        </button>
+        <button class="nav-item" data-tab="uploads">
+          <i data-lucide="layers"></i>
+          <span>PNGs & Media</span>
+          <span class="nav-badge" id="badgeUploads">0</span>
+        </button>
+        <button class="nav-item" data-tab="users">
+          <i data-lucide="users"></i>
+          <span>Users</span>
+          <span class="nav-badge" id="badgeUsers">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label">SYSTEM</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-tab="settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </button>
+        <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" class="nav-item">
+          <i data-lucide="external-link"></i>
+          <span>View Live Site</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-mini-profile">
+          <div class="admin-avatar" id="sidebarAvatar">A</div>
+          <div class="admin-mini-info">
+            <div class="admin-mini-name" id="sidebarAdminName">Admin</div>
+            <div class="admin-mini-email" id="sidebarAdminEmail">admin@email.com</div>
+          </div>
+        </div>
+        <button class="btn-logout-sidebar" id="adminLogoutBtn" title="Logout">
+          <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="menuToggleBtn" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h2 class="page-title" id="topbarTitle">Dashboard</h2>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="live-pill">
+            <span class="live-dot"></span>
+            <span>Live Sync</span>
+            <span class="live-clock" id="liveClock">--:--:--</span>
+          </div>
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark/Light Theme">
+            <i data-lucide="sun" id="themeIcon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENT AREA -->
+      <main class="content">
+
+        <!-- 1. DASHBOARD TAB -->
+        <section class="tab-section active" id="tab-dashboard">
+          <!-- KPI STATS CARDS -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Total Mods</span>
+                <div class="stat-icon cyan"><i data-lucide="blocks"></i></div>
+              </div>
+              <div class="stat-value" id="statMods">0</div>
+              <div class="stat-foot">Published in Firestore</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Minecraft PNGs</span>
+                <div class="stat-icon green"><i data-lucide="image"></i></div>
+              </div>
+              <div class="stat-value" id="statPngs">0</div>
+              <div class="stat-foot">Transparent & renders</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">All Uploads</span>
+                <div class="stat-icon purple"><i data-lucide="film"></i></div>
+              </div>
+              <div class="stat-value" id="statUploads">0</div>
+              <div class="stat-foot">PNGs, Wallpapers & Media</div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-top">
+                <span class="stat-label">Registered Users</span>
+                <div class="stat-icon orange"><i data-lucide="users"></i></div>
+              </div>
+              <div class="stat-value" id="statUsers">0</div>
+              <div class="stat-foot">Active community members</div>
+            </div>
+          </div>
+
+          <!-- QUICK ACTIONS + RECENT ACTIVITY -->
+          <div class="dashboard-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Quick Actions</h3>
+              </div>
+              <div class="quick-actions-grid">
+                <button class="quick-btn" data-quick="add-mod">
+                  <i data-lucide="plus-circle"></i>
+                  <span>Add New Mod</span>
+                </button>
+                <button class="quick-btn" data-quick="add-png">
+                  <i data-lucide="upload"></i>
+                  <span>Upload PNG / Media</span>
+                </button>
+                <button class="quick-btn" data-quick="view-users">
+                  <i data-lucide="users"></i>
+                  <span>Manage Users</span>
+                </button>
+                <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" class="quick-btn">
+                  <i data-lucide="globe"></i>
+                  <span>Open Main Website</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Recent Activity (Live)</h3>
+                <span class="muted-text">Latest 6 items</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Type</th>
+                      <th>Author</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentActivityBody">
+                    <tr><td colspan="4" class="empty-cell">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. MODS MANAGER TAB -->
+        <section class="tab-section" id="tab-mods">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 id="modFormHeading">Add New Mod</h3>
+              <button type="button" class="btn-secondary hidden" id="cancelModEditBtn">Cancel Edit</button>
+            </div>
+            <form id="modForm" class="admin-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="modTitle">Mod Title *</label>
+                  <input type="text" id="modTitle" placeholder="e.g., Sodium FPS Booster 1.21" required />
+                </div>
+                <div class="form-group">
+                  <label for="modUrl">Download / LinkPays URL *</label>
+                  <input type="url" id="modUrl" placeholder="https://linkpays.in/..." required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="modSubtitle">Short Description</label>
+                <input type="text" id="modSubtitle" placeholder="e.g., Best FPS optimization mod for Java Edition" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="modThumbFile">Upload Thumbnail (under 700KB)</label>
+                  <input type="file" id="modThumbFile" accept="image/*" />
+                </div>
+                <div class="form-group">
+                  <label for="modThumbUrl">Or Paste Image URL</label>
+                  <input type="url" id="modThumbUrl" placeholder="https://..." />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary" id="modSubmitBtn">
+                <i data-lucide="plus-circle"></i>
+                <span id="modSubmitText">Publish Mod Live</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Published Mods</h3>
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="text" id="searchMods" placeholder="Search mods..." />
+              </div>
+            </div>
+            <div class="cards-grid" id="modsAdminGrid"></div>
+          </div>
+        </section>
+
+        <!-- 3. PNGS & MEDIA TAB -->
+        <section class="tab-section" id="tab-uploads">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 id="uploadFormHeading">Add PNG / Wallpaper / Media</h3>
+              <button type="button" class="btn-secondary hidden" id="cancelUploadEditBtn">Cancel Edit</button>
+            </div>
+            <form id="uploadAdminForm" class="admin-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="uploadType">Type</label>
+                  <select id="uploadType">
+                    <option value="PNG">Minecraft PNG</option>
+                    <option value="Wallpaper">Wallpaper</option>
+                    <option value="Media">Media</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="uploadTitle">Title *</label>
+                  <input type="text" id="uploadTitle" placeholder="e.g., Diamond Sword Render" required />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="uploadThumbFile">Upload Image (under 700KB)</label>
+                  <input type="file" id="uploadThumbFile" accept="image/*" />
+                </div>
+                <div class="form-group">
+                  <label for="uploadThumbUrl">Or Paste Image URL</label>
+                  <input type="url" id="uploadThumbUrl" placeholder="https://..." />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary" id="uploadSubmitBtn">
+                <i data-lucide="upload"></i>
+                <span id="uploadSubmitText">Publish Live</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>All Uploads</h3>
+              <div class="filter-bar">
+                <select id="filterUploadType">
+                  <option value="ALL">All Types</option>
+                  <option value="PNG">PNGs</option>
+                  <option value="Wallpaper">Wallpapers</option>
+                  <option value="Media">Media</option>
+                </select>
+                <div class="search-box">
+                  <i data-lucide="search"></i>
+                  <input type="text" id="searchUploads" placeholder="Search uploads..." />
+                </div>
+              </div>
+            </div>
+            <div class="cards-grid" id="uploadsAdminGrid"></div>
+          </div>
+        </section>
+
+        <!-- 4. USERS TAB -->
+        <section class="tab-section" id="tab-users">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Registered Users</h3>
+              <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="text" id="searchUsers" placeholder="Search by name or email..." />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Collections</th>
+                    <th>Joined</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                  <tr><td colspan="5" class="empty-cell">Loading users...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SETTINGS TAB -->
+        <section class="tab-section" id="tab-settings">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Admin Panel Settings</h3>
+            </div>
+            <div class="setting-item">
+              <div>
+                <h4>Appearance Theme</h4>
+                <p>Switch between Dark Mode and Light Mode (synced with main site).</p>
+              </div>
+              <button class="btn-secondary" id="settingsThemeBtn">Toggle Theme</button>
+            </div>
+            <div class="setting-item">
+              <div>
+                <h4>Authorized Admin Emails</h4>
+                <p id="authorizedEmailsList">—</p>
+              </div>
+              <span class="status-badge">Protected</span>
+            </div>
+            <div class="setting-item">
+              <div>
+                <h4>Firebase Project</h4>
+                <p>Connected to <strong>minecrafthangout</strong> (Cloud Firestore Real-Time Sync)</p>
+              </div>
+              <span class="status-badge">Online</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
