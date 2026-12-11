@@ -12,7 +12,7 @@
 </head>
 <body>
 
-  <!-- ADMIN LOGIN GATE (BLOCKS UNAUTHORIZED USERS) -->
+  <!-- ADMIN LOGIN GATE -->
   <div class="login-gate" id="loginGate">
     <div class="login-card">
       <div class="login-badge">
@@ -42,9 +42,8 @@
     </div>
   </div>
 
-  <!-- MAIN ADMIN APP (VISIBLE ONLY AFTER ADMIN LOGIN) -->
+  <!-- MAIN ADMIN APP -->
   <div class="admin-app hidden" id="adminApp">
-    <!-- MOBILE BACKDROP -->
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <!-- LEFT SIDEBAR -->
@@ -80,8 +79,16 @@
         </button>
       </nav>
 
-      <div class="sidebar-section-label">SYSTEM</div>
+      <div class="sidebar-section-label">CONTROLS</div>
       <nav class="nav-list">
+        <button class="nav-item" data-tab="sitecontrol">
+          <i data-lucide="sliders"></i>
+          <span>Site Control</span>
+        </button>
+        <button class="nav-item" data-tab="logs">
+          <i data-lucide="history"></i>
+          <span>Activity Logs</span>
+        </button>
         <button class="nav-item" data-tab="settings">
           <i data-lucide="settings"></i>
           <span>Settings</span>
@@ -93,11 +100,11 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="admin-mini-profile">
+        <div class="admin-mini-profile" id="sidebarProfileClick" title="Edit Profile">
           <div class="admin-avatar" id="sidebarAvatar">A</div>
           <div class="admin-mini-info">
             <div class="admin-mini-name" id="sidebarAdminName">Admin</div>
-            <div class="admin-mini-email" id="sidebarAdminEmail">admin@email.com</div>
+            <div class="admin-mini-email" id="sidebarAdminEmail">@admin</div>
           </div>
         </div>
         <button class="btn-logout-sidebar" id="adminLogoutBtn" title="Logout">
@@ -108,35 +115,38 @@
 
     <!-- MAIN WORKSPACE -->
     <div class="workspace">
-      <!-- TOPBAR -->
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-btn mobile-only" id="menuToggleBtn" aria-label="Toggle Menu">
             <i data-lucide="menu"></i>
           </button>
-          <div>
-            <h2 class="page-title" id="topbarTitle">Dashboard</h2>
+          <h2 class="page-title" id="topbarTitle">Dashboard</h2>
+        </div>
+
+        <div class="topbar-center">
+          <div class="global-search-wrap">
+            <i data-lucide="search"></i>
+            <input type="text" id="globalSearchInput" placeholder="Quick search mods, PNGs, users... (Ctrl+K)" />
+            <div class="global-search-results hidden" id="globalSearchResults"></div>
           </div>
         </div>
 
         <div class="topbar-right">
           <div class="live-pill">
             <span class="live-dot"></span>
-            <span>Live Sync</span>
+            <span>Live</span>
             <span class="live-clock" id="liveClock">--:--:--</span>
           </div>
-          <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark/Light Theme">
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle Theme">
             <i data-lucide="sun" id="themeIcon"></i>
           </button>
         </div>
       </header>
 
-      <!-- CONTENT AREA -->
       <main class="content">
 
         <!-- 1. DASHBOARD TAB -->
         <section class="tab-section active" id="tab-dashboard">
-          <!-- KPI STATS CARDS -->
           <div class="stats-grid">
             <div class="stat-card">
               <div class="stat-top">
@@ -144,7 +154,7 @@
                 <div class="stat-icon cyan"><i data-lucide="blocks"></i></div>
               </div>
               <div class="stat-value" id="statMods">0</div>
-              <div class="stat-foot">Published in Firestore</div>
+              <div class="stat-foot" id="statFeaturedMods">0 featured</div>
             </div>
 
             <div class="stat-card">
@@ -171,11 +181,10 @@
                 <div class="stat-icon orange"><i data-lucide="users"></i></div>
               </div>
               <div class="stat-value" id="statUsers">0</div>
-              <div class="stat-foot">Active community members</div>
+              <div class="stat-foot" id="statBannedUsers">0 banned</div>
             </div>
           </div>
 
-          <!-- QUICK ACTIONS + RECENT ACTIVITY -->
           <div class="dashboard-grid">
             <div class="panel-card">
               <div class="panel-header">
@@ -190,14 +199,14 @@
                   <i data-lucide="upload"></i>
                   <span>Upload PNG / Media</span>
                 </button>
-                <button class="quick-btn" data-quick="view-users">
-                  <i data-lucide="users"></i>
-                  <span>Manage Users</span>
+                <button class="quick-btn" data-quick="sitecontrol">
+                  <i data-lucide="megaphone"></i>
+                  <span>Banner & Maintenance</span>
                 </button>
-                <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" class="quick-btn">
-                  <i data-lucide="globe"></i>
-                  <span>Open Main Website</span>
-                </a>
+                <button class="quick-btn" id="quickBackupBtn">
+                  <i data-lucide="download"></i>
+                  <span>Export JSON Backup</span>
+                </button>
               </div>
             </div>
 
@@ -243,9 +252,15 @@
                   <input type="url" id="modUrl" placeholder="https://linkpays.in/..." required />
                 </div>
               </div>
-              <div class="form-group">
-                <label for="modSubtitle">Short Description</label>
-                <input type="text" id="modSubtitle" placeholder="e.g., Best FPS optimization mod for Java Edition" />
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="modSubtitle">Short Description</label>
+                  <input type="text" id="modSubtitle" placeholder="e.g., Best FPS optimization mod" />
+                </div>
+                <div class="form-group">
+                  <label for="modVersion">Version / Tag</label>
+                  <input type="text" id="modVersion" placeholder="e.g., 1.21 Fabric" />
+                </div>
               </div>
               <div class="form-row-2">
                 <div class="form-group">
@@ -257,6 +272,10 @@
                   <input type="url" id="modThumbUrl" placeholder="https://..." />
                 </div>
               </div>
+              <div class="thumb-preview-row hidden" id="modPreviewWrap">
+                <img id="modPreviewImg" alt="Preview" />
+                <span id="modPreviewInfo" class="muted-text"></span>
+              </div>
               <button type="submit" class="btn-primary" id="modSubmitBtn">
                 <i data-lucide="plus-circle"></i>
                 <span id="modSubmitText">Publish Mod Live</span>
@@ -266,7 +285,13 @@
 
           <div class="panel-card">
             <div class="panel-header">
-              <h3>Published Mods</h3>
+              <div class="header-left-group">
+                <h3>Published Mods</h3>
+                <button type="button" class="btn-danger-sm hidden" id="bulkDeleteModsBtn">
+                  <i data-lucide="trash-2"></i>
+                  <span>Delete Selected (<span id="selectedModsCount">0</span>)</span>
+                </button>
+              </div>
               <div class="search-box">
                 <i data-lucide="search"></i>
                 <input type="text" id="searchMods" placeholder="Search mods..." />
@@ -308,6 +333,10 @@
                   <input type="url" id="uploadThumbUrl" placeholder="https://..." />
                 </div>
               </div>
+              <div class="thumb-preview-row hidden" id="uploadPreviewWrap">
+                <img id="uploadPreviewImg" alt="Preview" />
+                <span id="uploadPreviewInfo" class="muted-text"></span>
+              </div>
               <button type="submit" class="btn-primary" id="uploadSubmitBtn">
                 <i data-lucide="upload"></i>
                 <span id="uploadSubmitText">Publish Live</span>
@@ -317,7 +346,13 @@
 
           <div class="panel-card">
             <div class="panel-header">
-              <h3>All Uploads</h3>
+              <div class="header-left-group">
+                <h3>All Uploads</h3>
+                <button type="button" class="btn-danger-sm hidden" id="bulkDeleteUploadsBtn">
+                  <i data-lucide="trash-2"></i>
+                  <span>Delete Selected (<span id="selectedUploadsCount">0</span>)</span>
+                </button>
+              </div>
               <div class="filter-bar">
                 <select id="filterUploadType">
                   <option value="ALL">All Types</option>
@@ -353,43 +388,234 @@
                     <th>Username</th>
                     <th>Email</th>
                     <th>Collections</th>
-                    <th>Joined</th>
+                    <th>Status</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody id="usersTableBody">
-                  <tr><td colspan="5" class="empty-cell">Loading users...</td></tr>
+                  <tr><td colspan="6" class="empty-cell">Loading users...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- 5. SETTINGS TAB -->
-        <section class="tab-section" id="tab-settings">
+        <!-- 5. SITE CONTROL TAB -->
+        <section class="tab-section" id="tab-sitecontrol">
           <div class="panel-card">
             <div class="panel-header">
-              <h3>Admin Panel Settings</h3>
+              <h3>Live Announcement Banner</h3>
+              <label class="switch">
+                <input type="checkbox" id="bannerEnabledToggle" />
+                <span class="slider"></span>
+              </label>
             </div>
-            <div class="setting-item">
-              <div>
-                <h4>Appearance Theme</h4>
-                <p>Switch between Dark Mode and Light Mode (synced with main site).</p>
+            <form id="siteControlForm" class="admin-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="bannerText">Banner Message</label>
+                  <input type="text" id="bannerText" placeholder="e.g., New 1.21 Mods & PNGs just dropped!" />
+                </div>
+                <div class="form-group">
+                  <label for="bannerLink">Optional Link URL</label>
+                  <input type="url" id="bannerLink" placeholder="https://..." />
+                </div>
               </div>
-              <button class="btn-secondary" id="settingsThemeBtn">Toggle Theme</button>
+
+              <div class="setting-row" style="margin: 16px 0;">
+                <div>
+                  <h4>Maintenance Mode</h4>
+                  <p>Enable maintenance status in Firestore (`site_config/main`) for the main website.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="maintenanceToggle" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="form-group">
+                <label for="maintenanceMsg">Maintenance Message</label>
+                <input type="text" id="maintenanceMsg" placeholder="We are upgrading MinecraftHangout. Back soon!" />
+              </div>
+
+              <button type="submit" class="btn-primary">
+                <i data-lucide="save"></i>
+                <span>Save Site Controls Live</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Database Backup</h3>
             </div>
-            <div class="setting-item">
+            <div class="setting-row" style="border-top: none; padding-top: 0;">
               <div>
-                <h4>Authorized Admin Emails</h4>
-                <p id="authorizedEmailsList">—</p>
+                <h4>Export Full Firestore Snapshot (JSON)</h4>
+                <p>Download all Mods, Uploads, Users, and Site Config as a backup file.</p>
               </div>
-              <span class="status-badge">Protected</span>
+              <button type="button" class="btn-secondary" id="exportBackupBtn">
+                <i data-lucide="download"></i>
+                <span>Download JSON</span>
+              </button>
             </div>
-            <div class="setting-item">
-              <div>
-                <h4>Firebase Project</h4>
-                <p>Connected to <strong>minecrafthangout</strong> (Cloud Firestore Real-Time Sync)</p>
+          </div>
+        </section>
+
+        <!-- 6. ACTIVITY LOGS TAB -->
+        <section class="tab-section" id="tab-logs">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Admin Activity Logs</h3>
+              <button type="button" class="btn-secondary" id="clearLogsBtn">Clear Old Logs</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>Admin</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody">
+                  <tr><td colspan="4" class="empty-cell">No logs yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS TAB (SAME AS MAIN WEBSITE) -->
+        <section class="tab-section" id="tab-settings">
+          <div class="settings-layout">
+            <div class="settings-nav">
+              <button class="settings-tab active" data-settings-tab="account">
+                <i data-lucide="user-circle"></i>
+                <span>Account</span>
+              </button>
+              <button class="settings-tab" data-settings-tab="appearance">
+                <i data-lucide="palette"></i>
+                <span>Appearance</span>
+              </button>
+              <button class="settings-tab" data-settings-tab="language">
+                <i data-lucide="globe"></i>
+                <span>Language</span>
+              </button>
+            </div>
+
+            <div class="settings-content">
+              <!-- ACCOUNT PANEL (SYNCED WITH MAIN SITE) -->
+              <div class="settings-panel active" id="panel-account">
+                <h2>Account & Profile</h2>
+                <p class="panel-desc">Changes here update live on both Admin Panel and MinecraftHangout main website.</p>
+
+                <form id="adminProfileForm" class="admin-form">
+                  <div class="profile-avatar-editor">
+                    <div class="profile-avatar-preview" id="profileAvatarPreview">A</div>
+                    <div class="avatar-upload-controls">
+                      <label for="profileAvatarFile" class="btn-secondary" style="cursor:pointer;">
+                        <i data-lucide="camera"></i>
+                        <span>Change Profile Picture</span>
+                      </label>
+                      <input type="file" id="profileAvatarFile" accept="image/*" class="hidden" />
+                      <button type="button" class="btn-icon-sm danger" id="removeAvatarBtn">Remove</button>
+                      <p class="muted-text" style="margin-top:6px;">PNG/JPG under 500KB recommended.</p>
+                    </div>
+                  </div>
+
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="profileDisplayName">Display Name *</label>
+                      <input type="text" id="profileDisplayName" placeholder="Your name" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="profileUsername">Username *</label>
+                      <input type="text" id="profileUsername" placeholder="Your username" required />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="profileBio">Bio</label>
+                    <textarea id="profileBio" rows="3" placeholder="Tell the community about yourself..."></textarea>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Connected Admin Email</label>
+                    <input type="email" id="profileEmailReadonly" disabled />
+                  </div>
+
+                  <button type="submit" class="btn-primary">
+                    <i data-lucide="save"></i>
+                    <span>Save Profile (Sync Both Sites)</span>
+                  </button>
+                </form>
               </div>
-              <span class="status-badge">Online</span>
+
+              <!-- APPEARANCE PANEL -->
+              <div class="settings-panel" id="panel-appearance">
+                <h2>Appearance</h2>
+                <p class="panel-desc">Customize how MinecraftHangout Admin Panel looks on your device.</p>
+
+                <div class="theme-options" id="themeOptions">
+                  <button class="theme-card active" data-theme-choice="dark" type="button">
+                    <div class="theme-preview dark-preview"><span></span><span></span></div>
+                    <div class="theme-label">
+                      <i data-lucide="moon"></i>
+                      <span>Dark Mode</span>
+                    </div>
+                  </button>
+                  <button class="theme-card" data-theme-choice="light" type="button">
+                    <div class="theme-preview light-preview"><span></span><span></span></div>
+                    <div class="theme-label">
+                      <i data-lucide="sun"></i>
+                      <span>Light Mode</span>
+                    </div>
+                  </button>
+                </div>
+
+                <div class="setting-row">
+                  <div>
+                    <h4>Use system theme</h4>
+                    <p>Automatically match your device's light or dark appearance.</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="systemThemeToggle" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- LANGUAGE PANEL -->
+              <div class="settings-panel" id="panel-language">
+                <h2>Language</h2>
+                <p class="panel-desc">Choose your preferred display language.</p>
+
+                <div class="language-list">
+                  <label class="lang-option active">
+                    <input type="radio" name="language" value="en" checked />
+                    <div>
+                      <strong>English</strong>
+                      <span>Default</span>
+                    </div>
+                  </label>
+                  <label class="lang-option">
+                    <input type="radio" name="language" value="hi" />
+                    <div>
+                      <strong>Hindi</strong>
+                      <span>हिन्दी</span>
+                    </div>
+                  </label>
+                  <label class="lang-option">
+                    <input type="radio" name="language" value="ur" />
+                    <div>
+                      <strong>Urdu</strong>
+                      <span>اردو</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
         </section>
