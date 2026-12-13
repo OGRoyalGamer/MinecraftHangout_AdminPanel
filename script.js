@@ -53,6 +53,7 @@ let pendingAvatarDataUrl = "";
 
 let allMods = [];
 let allUploads = [];
+let allPolls = [];
 let allUsers = [];
 let allLogs = [];
 let siteConfig = {};
@@ -64,6 +65,9 @@ let selectedModIds = new Set();
 let editingUploadId = null;
 let uploadThumbDataUrl = "";
 let selectedUploadIds = new Set();
+
+let pollOpt1ImgUrl = "";
+let pollOpt2ImgUrl = "";
 
 // ==========================================
 // TOAST & ACTIVITY LOGGER
@@ -90,20 +94,15 @@ async function logAdminAction(action, details) {
   } catch { /* ignore */ }
 }
 
-// Live Clock
 function updateClock() {
   const el = document.getElementById("liveClock");
-  if (el) {
-    el.textContent = new Date().toLocaleTimeString("en-IN", {
-      hour: "2-digit", minute: "2-digit", second: "2-digit"
-    });
-  }
+  if (el) el.textContent = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 setInterval(updateClock, 1000);
 updateClock();
 
 // ==========================================
-// THEME (DARK / LIGHT / SYSTEM) & LANGUAGE
+// THEME & LANGUAGE
 // ==========================================
 const htmlEl = document.documentElement;
 const themeCards = document.querySelectorAll(".theme-card");
@@ -148,12 +147,8 @@ systemThemeToggle.addEventListener("change", () => {
   const useSystem = systemThemeToggle.checked;
   localStorage.setItem("mh_use_system_theme", String(useSystem));
   themeOptionsBox.classList.toggle("disabled", useSystem);
-  if (useSystem) {
-    syncSystemTheme();
-    showToast("Using system theme");
-  } else {
-    applyTheme(localStorage.getItem("mh_theme") || "dark");
-  }
+  if (useSystem) { syncSystemTheme(); showToast("Using system theme"); }
+  else applyTheme(localStorage.getItem("mh_theme") || "dark");
 });
 
 systemPref.addEventListener("change", syncSystemTheme);
@@ -182,7 +177,6 @@ document.querySelectorAll(".lang-option").forEach((option) => {
   });
 });
 
-// Settings Sub-Tabs
 document.querySelectorAll(".settings-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     const target = tab.dataset.settingsTab;
@@ -192,12 +186,13 @@ document.querySelectorAll(".settings-tab").forEach((tab) => {
 });
 
 // ==========================================
-// SIDEBAR NAVIGATION & GLOBAL SEARCH (CTRL+K)
+// NAVIGATION & GLOBAL SEARCH
 // ==========================================
 const tabTitles = {
   dashboard: "Dashboard",
   mods: "Mods Manager",
-  uploads: "PNGs & Media",
+  uploads: "PNGs & Community",
+  polls: "Polls Manager",
   users: "Registered Users",
   sitecontrol: "Site Control",
   logs: "Activity Logs",
@@ -205,20 +200,13 @@ const tabTitles = {
 };
 
 function switchTab(tabName) {
-  document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
-  });
-  document.querySelectorAll(".tab-section").forEach((sec) => {
-    sec.classList.toggle("active", sec.id === `tab-${tabName}`);
-  });
+  document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
+  document.querySelectorAll(".tab-section").forEach((sec) => sec.classList.toggle("active", sec.id === `tab-${tabName}`));
   document.getElementById("topbarTitle").textContent = tabTitles[tabName] || "Admin";
   document.body.classList.remove("sidebar-open");
 }
 
-document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-});
-
+document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 document.getElementById("sidebarProfileClick").addEventListener("click", () => switchTab("settings"));
 
 document.querySelectorAll("[data-quick]").forEach((btn) => {
@@ -226,24 +214,19 @@ document.querySelectorAll("[data-quick]").forEach((btn) => {
     const a = btn.dataset.quick;
     if (a === "add-mod") switchTab("mods");
     if (a === "add-png") switchTab("uploads");
-    if (a === "sitecontrol") switchTab("sitecontrol");
+    if (a === "add-poll") switchTab("polls");
   });
 });
 
 document.getElementById("menuToggleBtn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
 document.getElementById("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("sidebar-open"));
 
-// Global Search
 const globalSearchInput = document.getElementById("globalSearchInput");
 const globalSearchResults = document.getElementById("globalSearchResults");
 
 document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-    e.preventDefault();
-    globalSearchInput.focus();
-  } else if (e.key === "Escape") {
-    globalSearchResults.classList.add("hidden");
-  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); globalSearchInput.focus(); }
+  else if (e.key === "Escape") globalSearchResults.classList.add("hidden");
 });
 
 globalSearchInput.addEventListener("input", () => {
@@ -253,6 +236,7 @@ globalSearchInput.addEventListener("input", () => {
   const hits = [
     ...allMods.filter((m) => (m.title || "").toLowerCase().includes(q)).map((m) => ({ label: m.title, tag: "Mod", tab: "mods" })),
     ...allUploads.filter((u) => (u.title || "").toLowerCase().includes(q)).map((u) => ({ label: u.title, tag: u.type, tab: "uploads" })),
+    ...allPolls.filter((p) => (p.question || "").toLowerCase().includes(q)).map((p) => ({ label: p.question, tag: "Poll", tab: "polls" })),
     ...allUsers.filter((u) => (u.username || u.email || "").toLowerCase().includes(q)).map((u) => ({ label: u.displayName || u.username, tag: "User", tab: "users" }))
   ].slice(0, 8);
 
@@ -261,23 +245,17 @@ globalSearchInput.addEventListener("input", () => {
     : `<div class="search-result-item"><span class="muted-text">No matches found</span></div>`;
 
   globalSearchResults.querySelectorAll("[data-go]").forEach((el) => {
-    el.addEventListener("click", () => {
-      switchTab(el.dataset.go);
-      globalSearchResults.classList.add("hidden");
-      globalSearchInput.value = "";
-    });
+    el.addEventListener("click", () => { switchTab(el.dataset.go); globalSearchResults.classList.add("hidden"); globalSearchInput.value = ""; });
   });
   globalSearchResults.classList.remove("hidden");
 });
 
 document.addEventListener("click", (e) => {
-  if (!globalSearchInput.contains(e.target) && !globalSearchResults.contains(e.target)) {
-    globalSearchResults.classList.add("hidden");
-  }
+  if (!globalSearchInput.contains(e.target) && !globalSearchResults.contains(e.target)) globalSearchResults.classList.add("hidden");
 });
 
 // ==========================================
-// AUTHENTICATION & SYNCED ADMIN PROFILE
+// AUTHENTICATION & ADMIN PROFILE
 // ==========================================
 const loginGate = document.getElementById("loginGate");
 const adminApp = document.getElementById("adminApp");
@@ -294,19 +272,11 @@ document.getElementById("adminLoginForm").addEventListener("submit", async (e) =
     loginError.classList.remove("hidden");
     return;
   }
-
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch {
-    loginError.textContent = "Invalid email or password.";
-    loginError.classList.remove("hidden");
-  }
+  try { await signInWithEmailAndPassword(auth, email, password); }
+  catch { loginError.textContent = "Invalid email or password."; loginError.classList.remove("hidden"); }
 });
 
-document.getElementById("adminLogoutBtn").addEventListener("click", async () => {
-  await signOut(auth);
-  showToast("Logged out.");
-});
+document.getElementById("adminLogoutBtn").addEventListener("click", async () => { await signOut(auth); showToast("Logged out."); });
 
 let listenersStarted = false;
 
@@ -316,11 +286,7 @@ onAuthStateChanged(auth, async (user) => {
     loginGate.classList.add("hidden");
     adminApp.classList.remove("hidden");
     await loadAdminProfile(user);
-
-    if (!listenersStarted) {
-      startRealtimeListeners();
-      listenersStarted = true;
-    }
+    if (!listenersStarted) { startRealtimeListeners(); listenersStarted = true; }
     lucide.createIcons();
   } else {
     currentAdmin = null;
@@ -333,22 +299,10 @@ onAuthStateChanged(auth, async (user) => {
 async function loadAdminProfile(user) {
   const ref = doc(db, "users", user.uid);
   const snap = await getDoc(ref);
-  if (snap.exists()) {
-    adminProfile = snap.data();
-  } else {
+  if (snap.exists()) adminProfile = snap.data();
+  else {
     const fallback = user.email.split("@")[0];
-    adminProfile = {
-      id: user.uid,
-      displayName: fallback,
-      username: fallback,
-      usernameLower: fallback.toLowerCase(),
-      email: user.email,
-      bio: "",
-      avatar: "",
-      provider: "email",
-      collections: [],
-      createdAt: new Date().toISOString()
-    };
+    adminProfile = { id: user.uid, displayName: fallback, username: fallback, usernameLower: fallback.toLowerCase(), email: user.email, bio: "", avatar: "", provider: "email", collections: [], createdAt: new Date().toISOString() };
     await setDoc(ref, adminProfile);
   }
   renderAdminProfileUI();
@@ -361,13 +315,8 @@ function renderAdminProfileUI() {
 
   document.getElementById("sidebarAdminName").textContent = name;
   document.getElementById("sidebarAdminEmail").textContent = `@${adminProfile.username}`;
-  document.getElementById("sidebarAvatar").innerHTML = adminProfile.avatar
-    ? `<img src="${adminProfile.avatar}" alt="${name}" />`
-    : name.charAt(0).toUpperCase();
-
-  document.getElementById("profileAvatarPreview").innerHTML = adminProfile.avatar
-    ? `<img src="${adminProfile.avatar}" alt="${name}" />`
-    : name.charAt(0).toUpperCase();
+  document.getElementById("sidebarAvatar").innerHTML = adminProfile.avatar ? `<img src="${adminProfile.avatar}" alt="${name}" />` : name.charAt(0).toUpperCase();
+  document.getElementById("profileAvatarPreview").innerHTML = adminProfile.avatar ? `<img src="${adminProfile.avatar}" alt="${name}" />` : name.charAt(0).toUpperCase();
   document.getElementById("profileDisplayName").value = adminProfile.displayName || "";
   document.getElementById("profileUsername").value = adminProfile.username || "";
   document.getElementById("profileBio").value = adminProfile.bio || "";
@@ -379,10 +328,7 @@ document.getElementById("profileAvatarFile").addEventListener("change", (e) => {
   if (!file) return;
   if (file.size > 600 * 1024) return showToast("Image too large! Keep under 600KB.");
   const reader = new FileReader();
-  reader.onload = (ev) => {
-    pendingAvatarDataUrl = ev.target.result;
-    document.getElementById("profileAvatarPreview").innerHTML = `<img src="${pendingAvatarDataUrl}" alt="Avatar" />`;
-  };
+  reader.onload = (ev) => { pendingAvatarDataUrl = ev.target.result; document.getElementById("profileAvatarPreview").innerHTML = `<img src="${pendingAvatarDataUrl}" alt="Avatar" />`; };
   reader.readAsDataURL(file);
 });
 
@@ -400,28 +346,16 @@ document.getElementById("adminProfileForm").addEventListener("submit", async (e)
   const bio = document.getElementById("profileBio").value.trim();
 
   try {
-    await setDoc(
-      doc(db, "users", currentAdmin.uid),
-      {
-        displayName,
-        username,
-        usernameLower: username.toLowerCase(),
-        bio,
-        avatar: pendingAvatarDataUrl || ""
-      },
-      { merge: true }
-    );
+    await setDoc(doc(db, "users", currentAdmin.uid), { displayName, username, usernameLower: username.toLowerCase(), bio, avatar: pendingAvatarDataUrl || "" }, { merge: true });
     adminProfile = { ...adminProfile, displayName, username, usernameLower: username.toLowerCase(), bio, avatar: pendingAvatarDataUrl || "" };
     renderAdminProfileUI();
     await logAdminAction("Profile Updated", `Updated name to "${displayName}" (@${username})`);
     showToast("Profile synced to both websites!");
-  } catch {
-    showToast("Failed to save profile (keep avatar under 600KB).");
-  }
+  } catch { showToast("Failed to save profile (keep avatar under 600KB)."); }
 });
 
 // ==========================================
-// REAL-TIME FIRESTORE LISTENERS
+// REAL-TIME LISTENERS
 // ==========================================
 function startRealtimeListeners() {
   onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (snap) => {
@@ -434,6 +368,12 @@ function startRealtimeListeners() {
     allUploads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     updateDashboard();
     renderUploadsGrid();
+  });
+
+  onSnapshot(query(collection(db, "polls"), orderBy("createdAt", "desc")), (snap) => {
+    allPolls = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    updateDashboard();
+    renderPollsAdminGrid();
   });
 
   onSnapshot(collection(db, "users"), (snap) => {
@@ -470,18 +410,16 @@ function updateDashboard() {
   document.getElementById("statMods").textContent = allMods.length;
   document.getElementById("statFeaturedMods").textContent = `${featuredMods} featured`;
   document.getElementById("statPngs").textContent = pngCount;
-  document.getElementById("statUploads").textContent = allUploads.length;
+  document.getElementById("statPolls").textContent = allPolls.length;
   document.getElementById("statUsers").textContent = allUsers.length;
   document.getElementById("statBannedUsers").textContent = `${bannedUsers} banned`;
 
   document.getElementById("badgeMods").textContent = allMods.length;
   document.getElementById("badgeUploads").textContent = allUploads.length;
+  document.getElementById("badgePolls").textContent = allPolls.length;
   document.getElementById("badgeUsers").textContent = allUsers.length;
 
-  const combined = [...allMods, ...allUploads]
-    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
-    .slice(0, 6);
-
+  const combined = [...allMods, ...allUploads].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 6);
   const tbody = document.getElementById("recentActivityBody");
   tbody.innerHTML = combined.length
     ? combined.map((item) => {
@@ -492,7 +430,106 @@ function updateDashboard() {
 }
 
 // ==========================================
-// MODS CRUD + FEATURED + DUPLICATE + BULK DELETE
+// POLLS MANAGER (TEXT & IMAGE POLLS)
+// ==========================================
+const pollTypeSelect = document.getElementById("pollType");
+const pollImagesWrap = document.getElementById("pollImagesWrap");
+
+pollTypeSelect.addEventListener("change", () => {
+  pollImagesWrap.classList.toggle("hidden", pollTypeSelect.value !== "image");
+});
+
+document.getElementById("pollOpt1File").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 400 * 1024) return showToast("Keep poll option image under 400KB.");
+  const r = new FileReader();
+  r.onload = (ev) => { pollOpt1ImgUrl = ev.target.result; };
+  r.readAsDataURL(file);
+});
+
+document.getElementById("pollOpt2File").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 400 * 1024) return showToast("Keep poll option image under 400KB.");
+  const r = new FileReader();
+  r.onload = (ev) => { pollOpt2ImgUrl = ev.target.result; };
+  r.readAsDataURL(file);
+});
+
+document.getElementById("pollForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pollType = pollTypeSelect.value;
+  const question = document.getElementById("pollQuestion").value.trim();
+  const option1Text = document.getElementById("pollOpt1Text").value.trim();
+  const option2Text = document.getElementById("pollOpt2Text").value.trim();
+
+  try {
+    await addDoc(collection(db, "polls"), {
+      pollType,
+      question,
+      option1Text,
+      option2Text,
+      option1Img: pollType === "image" ? pollOpt1ImgUrl : "",
+      option2Img: pollType === "image" ? pollOpt2ImgUrl : "",
+      option1Votes: [],
+      option2Votes: [],
+      author: adminProfile?.displayName || currentAdmin.email,
+      createdAt: new Date().toISOString()
+    });
+    e.target.reset();
+    pollOpt1ImgUrl = "";
+    pollOpt2ImgUrl = "";
+    pollImagesWrap.classList.add("hidden");
+    await logAdminAction("Poll Created", question);
+    showToast("Poll published live!");
+  } catch {
+    showToast("Failed to publish poll.");
+  }
+});
+
+function renderPollsAdminGrid() {
+  const grid = document.getElementById("pollsAdminGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  if (!allPolls.length) return (grid.innerHTML = `<p class="muted-text">No polls created yet.</p>`);
+
+  allPolls.forEach((poll) => {
+    const v1 = (poll.option1Votes || []).length;
+    const v2 = (poll.option2Votes || []).length;
+    const total = v1 + v2;
+    const pct1 = total ? Math.round((v1 / total) * 100) : 0;
+    const pct2 = total ? Math.round((v2 / total) * 100) : 0;
+
+    const card = document.createElement("div");
+    card.className = "item-card";
+    card.innerHTML = `
+      <div class="item-body">
+        <div class="item-title">${poll.question}</div>
+        <div class="item-sub"><span class="badge">${poll.pollType === "image" ? "Image Poll" : "Text Poll"}</span> · ${total} total votes</div>
+        <div class="item-sub">1. ${poll.option1Text} — <strong>${pct1}%</strong> (${v1})</div>
+        <div class="item-sub">2. ${poll.option2Text} — <strong>${pct2}%</strong> (${v2})</div>
+        <div class="item-actions">
+          <button class="btn-icon-sm danger del-poll-btn"><i data-lucide="trash-2"></i> Delete Poll</button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector(".del-poll-btn").addEventListener("click", async () => {
+      if (!confirm(`Delete poll "${poll.question}"?`)) return;
+      await deleteDoc(doc(db, "polls", poll.id));
+      await logAdminAction("Poll Deleted", poll.question);
+      showToast("Poll deleted.");
+    });
+
+    grid.appendChild(card);
+  });
+  lucide.createIcons();
+}
+
+// ==========================================
+// MODS CRUD
 // ==========================================
 document.getElementById("modThumbFile").addEventListener("change", (e) => {
   const file = e.target.files[0];
@@ -544,9 +581,7 @@ document.getElementById("modForm").addEventListener("submit", async (e) => {
       showToast(`Mod "${payload.title}" published!`);
     }
     resetModForm();
-  } catch {
-    showToast("Error saving mod.");
-  }
+  } catch { showToast("Error saving mod."); }
 });
 
 document.getElementById("bulkDeleteModsBtn").addEventListener("click", async () => {
@@ -595,18 +630,8 @@ function renderModsGrid() {
       e.target.checked ? selectedModIds.add(mod.id) : selectedModIds.delete(mod.id);
       updateBulkModUI();
     });
-
-    card.querySelector(".star-btn").addEventListener("click", async () => {
-      await updateDoc(doc(db, "mods", mod.id), { featured: !mod.featured });
-      showToast(mod.featured ? "Unpinned from featured." : "Pinned as Featured!");
-    });
-
-    card.querySelector(".dup-btn").addEventListener("click", async () => {
-      const { id, ...copy } = mod;
-      await addDoc(collection(db, "mods"), { ...copy, title: `${mod.title} (Copy)`, createdAt: new Date().toISOString() });
-      showToast("Mod duplicated!");
-    });
-
+    card.querySelector(".star-btn").addEventListener("click", async () => { await updateDoc(doc(db, "mods", mod.id), { featured: !mod.featured }); showToast(mod.featured ? "Unpinned." : "Pinned!"); });
+    card.querySelector(".dup-btn").addEventListener("click", async () => { const { id, ...copy } = mod; await addDoc(collection(db, "mods"), { ...copy, title: `${mod.title} (Copy)`, createdAt: new Date().toISOString() }); showToast("Mod duplicated!"); });
     card.querySelector(".edit-btn").addEventListener("click", () => {
       editingModId = mod.id;
       document.getElementById("modTitle").value = mod.title || "";
@@ -620,21 +645,19 @@ function renderModsGrid() {
       document.getElementById("cancelModEditBtn").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
-
     card.querySelector(".del-btn").addEventListener("click", async () => {
       if (!confirm(`Delete mod "${mod.title}"?`)) return;
       await deleteDoc(doc(db, "mods", mod.id));
       await logAdminAction("Mod Deleted", mod.title);
       showToast(`Deleted "${mod.title}".`);
     });
-
     grid.appendChild(card);
   });
   lucide.createIcons();
 }
 
 // ==========================================
-// UPLOADS CRUD + BULK DELETE + DUPLICATE
+// UPLOADS (PNG & COMMUNITY POST) CRUD
 // ==========================================
 document.getElementById("uploadThumbFile").addEventListener("change", (e) => {
   const file = e.target.files[0];
@@ -655,7 +678,7 @@ function resetUploadForm() {
   uploadThumbDataUrl = "";
   document.getElementById("uploadAdminForm").reset();
   document.getElementById("uploadPreviewWrap").classList.add("hidden");
-  document.getElementById("uploadFormHeading").textContent = "Add PNG / Wallpaper / Media";
+  document.getElementById("uploadFormHeading").textContent = "Add PNG / Community Post";
   document.getElementById("uploadSubmitText").textContent = "Publish Live";
   document.getElementById("cancelUploadEditBtn").classList.add("hidden");
 }
@@ -683,9 +706,7 @@ document.getElementById("uploadAdminForm").addEventListener("submit", async (e) 
       showToast(`Published "${payload.title}"!`);
     }
     resetUploadForm();
-  } catch {
-    showToast("Error saving upload.");
-  }
+  } catch { showToast("Error saving upload."); }
 });
 
 document.getElementById("bulkDeleteUploadsBtn").addEventListener("click", async () => {
@@ -709,7 +730,6 @@ function renderUploadsGrid() {
   const grid = document.getElementById("uploadsAdminGrid");
   const filter = document.getElementById("filterUploadType").value;
   const term = document.getElementById("searchUploads").value.trim().toLowerCase();
-
   const filtered = allUploads.filter((u) => (filter === "ALL" || u.type === filter) && (u.title || "").toLowerCase().includes(term));
 
   grid.innerHTML = "";
@@ -737,21 +757,11 @@ function renderUploadsGrid() {
       e.target.checked ? selectedUploadIds.add(item.id) : selectedUploadIds.delete(item.id);
       updateBulkUploadUI();
     });
-
-    card.querySelector(".star-btn").addEventListener("click", async () => {
-      await updateDoc(doc(db, "uploads", item.id), { featured: !item.featured });
-      showToast(item.featured ? "Unpinned." : "Pinned as Featured!");
-    });
-
-    card.querySelector(".dup-btn").addEventListener("click", async () => {
-      const { id, ...copy } = item;
-      await addDoc(collection(db, "uploads"), { ...copy, title: `${item.title} (Copy)`, createdAt: new Date().toISOString() });
-      showToast("Upload duplicated!");
-    });
-
+    card.querySelector(".star-btn").addEventListener("click", async () => { await updateDoc(doc(db, "uploads", item.id), { featured: !item.featured }); showToast(item.featured ? "Unpinned." : "Pinned!"); });
+    card.querySelector(".dup-btn").addEventListener("click", async () => { const { id, ...copy } = item; await addDoc(collection(db, "uploads"), { ...copy, title: `${item.title} (Copy)`, createdAt: new Date().toISOString() }); showToast("Duplicated!"); });
     card.querySelector(".edit-btn").addEventListener("click", () => {
       editingUploadId = item.id;
-      document.getElementById("uploadType").value = item.type || "PNG";
+      document.getElementById("uploadType").value = item.type === "Community" ? "Community" : "PNG";
       document.getElementById("uploadTitle").value = item.title || "";
       document.getElementById("uploadThumbUrl").value = item.thumb?.startsWith("http") ? item.thumb : "";
       uploadThumbDataUrl = item.thumb?.startsWith("data:") ? item.thumb : "";
@@ -760,38 +770,30 @@ function renderUploadsGrid() {
       document.getElementById("cancelUploadEditBtn").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
-
     card.querySelector(".del-btn").addEventListener("click", async () => {
       if (!confirm(`Delete "${item.title}"?`)) return;
       await deleteDoc(doc(db, "uploads", item.id));
       await logAdminAction("Upload Deleted", item.title);
       showToast(`Deleted "${item.title}".`);
     });
-
     grid.appendChild(card);
   });
   lucide.createIcons();
 }
 
 // ==========================================
-// USERS TABLE (WITH BAN / UNBAN)
+// USERS, SITE CONTROL, BACKUP, LOGS
 // ==========================================
 document.getElementById("searchUsers").addEventListener("input", renderUsersTable);
 
 function renderUsersTable() {
   const tbody = document.getElementById("usersTableBody");
   const term = document.getElementById("searchUsers").value.trim().toLowerCase();
-
-  const filtered = allUsers.filter(
-    (u) =>
-      (u.displayName || "").toLowerCase().includes(term) ||
-      (u.username || "").toLowerCase().includes(term) ||
-      (u.email || "").toLowerCase().includes(term)
-  );
+  const filtered = allUsers.filter((u) => (u.displayName || "").toLowerCase().includes(term) || (u.username || "").toLowerCase().includes(term) || (u.email || "").toLowerCase().includes(term));
 
   if (!filtered.length) return (tbody.innerHTML = `<tr><td colspan="6" class="empty-cell">No users found.</td></tr>`);
-
   tbody.innerHTML = "";
+
   filtered.forEach((u) => {
     const tr = document.createElement("tr");
     const isSelfAdmin = ADMIN_EMAILS.includes((u.email || "").toLowerCase());
@@ -818,9 +820,6 @@ function renderUsersTable() {
   });
 }
 
-// ==========================================
-// SITE CONTROL & JSON BACKUP
-// ==========================================
 document.getElementById("siteControlForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const payload = {
@@ -837,13 +836,7 @@ document.getElementById("siteControlForm").addEventListener("submit", async (e) 
 });
 
 function exportBackupJSON() {
-  const data = {
-    exportedAt: new Date().toISOString(),
-    mods: allMods,
-    uploads: allUploads,
-    users: allUsers,
-    siteConfig
-  };
+  const data = { exportedAt: new Date().toISOString(), mods: allMods, uploads: allUploads, polls: allPolls, users: allUsers, siteConfig };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -855,18 +848,13 @@ function exportBackupJSON() {
 document.getElementById("exportBackupBtn").addEventListener("click", exportBackupJSON);
 document.getElementById("quickBackupBtn").addEventListener("click", exportBackupJSON);
 
-// ==========================================
-// ACTIVITY LOGS TABLE
-// ==========================================
 function renderLogsTable() {
   const tbody = document.getElementById("logsTableBody");
   if (!allLogs.length) return (tbody.innerHTML = `<tr><td colspan="4" class="empty-cell">No logs yet.</td></tr>`);
-  tbody.innerHTML = allLogs
-    .map((l) => {
-      const t = l.createdAt ? new Date(l.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
-      return `<tr><td><span class="badge">${l.action}</span></td><td>${l.details || "—"}</td><td>${l.admin || "Admin"}</td><td>${t}</td></tr>`;
-    })
-    .join("");
+  tbody.innerHTML = allLogs.map((l) => {
+    const t = l.createdAt ? new Date(l.createdAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+    return `<tr><td><span class="badge">${l.action}</span></td><td>${l.details || "—"}</td><td>${l.admin || "Admin"}</td><td>${t}</td></tr>`;
+  }).join("");
 }
 
 document.getElementById("clearLogsBtn").addEventListener("click", async () => {
