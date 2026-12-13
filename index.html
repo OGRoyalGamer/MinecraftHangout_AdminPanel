@@ -6,7 +6,7 @@
   <title>Admin Panel — MinecraftHangout</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="icon" type="image/png" href="images.jpeg">
+  <link rel="icon" type="image/png" href="images.jpeg" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="style.css" />
@@ -70,8 +70,13 @@
         </button>
         <button class="nav-item" data-tab="uploads">
           <i data-lucide="layers"></i>
-          <span>PNGs & Media</span>
+          <span>PNGs & Community</span>
           <span class="nav-badge" id="badgeUploads">0</span>
+        </button>
+        <button class="nav-item" data-tab="polls">
+          <i data-lucide="bar-chart-2"></i>
+          <span>Polls Manager</span>
+          <span class="nav-badge" id="badgePolls">0</span>
         </button>
         <button class="nav-item" data-tab="users">
           <i data-lucide="users"></i>
@@ -127,7 +132,7 @@
         <div class="topbar-center">
           <div class="global-search-wrap">
             <i data-lucide="search"></i>
-            <input type="text" id="globalSearchInput" placeholder="Quick search mods, PNGs, users... (Ctrl+K)" />
+            <input type="text" id="globalSearchInput" placeholder="Quick search mods, PNGs, polls, users... (Ctrl+K)" />
             <div class="global-search-results hidden" id="globalSearchResults"></div>
           </div>
         </div>
@@ -169,11 +174,11 @@
 
             <div class="stat-card">
               <div class="stat-top">
-                <span class="stat-label">All Uploads</span>
-                <div class="stat-icon purple"><i data-lucide="film"></i></div>
+                <span class="stat-label">Active Polls</span>
+                <div class="stat-icon purple"><i data-lucide="bar-chart-2"></i></div>
               </div>
-              <div class="stat-value" id="statUploads">0</div>
-              <div class="stat-foot">PNGs, Wallpapers & Media</div>
+              <div class="stat-value" id="statPolls">0</div>
+              <div class="stat-foot">Text & Image polls</div>
             </div>
 
             <div class="stat-card">
@@ -188,21 +193,19 @@
 
           <div class="dashboard-grid">
             <div class="panel-card">
-              <div class="panel-header">
-                <h3>Quick Actions</h3>
-              </div>
+              <div class="panel-header"><h3>Quick Actions</h3></div>
               <div class="quick-actions-grid">
                 <button class="quick-btn" data-quick="add-mod">
                   <i data-lucide="plus-circle"></i>
                   <span>Add New Mod</span>
                 </button>
+                <button class="quick-btn" data-quick="add-poll">
+                  <i data-lucide="bar-chart-2"></i>
+                  <span>Create Poll</span>
+                </button>
                 <button class="quick-btn" data-quick="add-png">
                   <i data-lucide="upload"></i>
-                  <span>Upload PNG / Media</span>
-                </button>
-                <button class="quick-btn" data-quick="sitecontrol">
-                  <i data-lucide="megaphone"></i>
-                  <span>Banner & Maintenance</span>
+                  <span>Upload PNG / Post</span>
                 </button>
                 <button class="quick-btn" id="quickBackupBtn">
                   <i data-lucide="download"></i>
@@ -302,11 +305,11 @@
           </div>
         </section>
 
-        <!-- 3. PNGS & MEDIA TAB -->
+        <!-- 3. PNGS & COMMUNITY TAB -->
         <section class="tab-section" id="tab-uploads">
           <div class="panel-card">
             <div class="panel-header">
-              <h3 id="uploadFormHeading">Add PNG / Wallpaper / Media</h3>
+              <h3 id="uploadFormHeading">Add PNG / Community Post</h3>
               <button type="button" class="btn-secondary hidden" id="cancelUploadEditBtn">Cancel Edit</button>
             </div>
             <form id="uploadAdminForm" class="admin-form">
@@ -315,8 +318,7 @@
                   <label for="uploadType">Type</label>
                   <select id="uploadType">
                     <option value="PNG">Minecraft PNG</option>
-                    <option value="Wallpaper">Wallpaper</option>
-                    <option value="Media">Media</option>
+                    <option value="Community">Community Post (Image)</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -348,7 +350,7 @@
           <div class="panel-card">
             <div class="panel-header">
               <div class="header-left-group">
-                <h3>All Uploads</h3>
+                <h3>All PNGs & Community Posts</h3>
                 <button type="button" class="btn-danger-sm hidden" id="bulkDeleteUploadsBtn">
                   <i data-lucide="trash-2"></i>
                   <span>Delete Selected (<span id="selectedUploadsCount">0</span>)</span>
@@ -358,8 +360,7 @@
                 <select id="filterUploadType">
                   <option value="ALL">All Types</option>
                   <option value="PNG">PNGs</option>
-                  <option value="Wallpaper">Wallpapers</option>
-                  <option value="Media">Media</option>
+                  <option value="Community">Community Posts</option>
                 </select>
                 <div class="search-box">
                   <i data-lucide="search"></i>
@@ -371,7 +372,68 @@
           </div>
         </section>
 
-        <!-- 4. USERS TAB -->
+        <!-- 4. POLLS MANAGER TAB (TEXT & IMAGE POLLS) -->
+        <section class="tab-section" id="tab-polls">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Create New Poll</h3>
+            </div>
+            <form id="pollForm" class="admin-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="pollType">Poll Type</label>
+                  <select id="pollType">
+                    <option value="text">Text Poll</option>
+                    <option value="image">Image Poll</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="pollQuestion">Poll Question *</label>
+                  <input type="text" id="pollQuestion" placeholder="e.g., Which Minecraft version is better?" required />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="pollOpt1Text">Option 1 Text *</label>
+                  <input type="text" id="pollOpt1Text" placeholder="e.g., Java Edition" required />
+                </div>
+                <div class="form-group">
+                  <label for="pollOpt2Text">Option 2 Text *</label>
+                  <input type="text" id="pollOpt2Text" placeholder="e.g., Bedrock Edition" required />
+                </div>
+              </div>
+
+              <!-- SHOWN ONLY FOR IMAGE POLLS -->
+              <div id="pollImagesWrap" class="hidden">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="pollOpt1File">Option 1 Image (under 400KB)</label>
+                    <input type="file" id="pollOpt1File" accept="image/*" />
+                  </div>
+                  <div class="form-group">
+                    <label for="pollOpt2File">Option 2 Image (under 400KB)</label>
+                    <input type="file" id="pollOpt2File" accept="image/*" />
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary">
+                <i data-lucide="bar-chart-2"></i>
+                <span>Publish Poll Live</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Live Polls</h3>
+            </div>
+            <div class="cards-grid" id="pollsAdminGrid"></div>
+          </div>
+        </section>
+
+        <!-- 5. USERS TAB -->
         <section class="tab-section" id="tab-users">
           <div class="panel-card">
             <div class="panel-header">
@@ -401,7 +463,7 @@
           </div>
         </section>
 
-        <!-- 5. SITE CONTROL TAB -->
+        <!-- 6. SITE CONTROL TAB -->
         <section class="tab-section" id="tab-sitecontrol">
           <div class="panel-card">
             <div class="panel-header">
@@ -447,13 +509,11 @@
           </div>
 
           <div class="panel-card">
-            <div class="panel-header">
-              <h3>Database Backup</h3>
-            </div>
+            <div class="panel-header"><h3>Database Backup</h3></div>
             <div class="setting-row" style="border-top: none; padding-top: 0;">
               <div>
                 <h4>Export Full Firestore Snapshot (JSON)</h4>
-                <p>Download all Mods, Uploads, Users, and Site Config as a backup file.</p>
+                <p>Download all Mods, Uploads, Polls, Users, and Site Config as a backup file.</p>
               </div>
               <button type="button" class="btn-secondary" id="exportBackupBtn">
                 <i data-lucide="download"></i>
@@ -463,7 +523,7 @@
           </div>
         </section>
 
-        <!-- 6. ACTIVITY LOGS TAB -->
+        <!-- 7. ACTIVITY LOGS TAB -->
         <section class="tab-section" id="tab-logs">
           <div class="panel-card">
             <div class="panel-header">
@@ -488,7 +548,7 @@
           </div>
         </section>
 
-        <!-- 7. SETTINGS TAB (SAME AS MAIN WEBSITE) -->
+        <!-- 8. SETTINGS TAB -->
         <section class="tab-section" id="tab-settings">
           <div class="settings-layout">
             <div class="settings-nav">
@@ -507,7 +567,6 @@
             </div>
 
             <div class="settings-content">
-              <!-- ACCOUNT PANEL (SYNCED WITH MAIN SITE) -->
               <div class="settings-panel active" id="panel-account">
                 <h2>Account & Profile</h2>
                 <p class="panel-desc">Changes here update live on both Admin Panel and MinecraftHangout main website.</p>
@@ -554,7 +613,6 @@
                 </form>
               </div>
 
-              <!-- APPEARANCE PANEL -->
               <div class="settings-panel" id="panel-appearance">
                 <h2>Appearance</h2>
                 <p class="panel-desc">Customize how MinecraftHangout Admin Panel looks on your device.</p>
@@ -562,17 +620,11 @@
                 <div class="theme-options" id="themeOptions">
                   <button class="theme-card active" data-theme-choice="dark" type="button">
                     <div class="theme-preview dark-preview"><span></span><span></span></div>
-                    <div class="theme-label">
-                      <i data-lucide="moon"></i>
-                      <span>Dark Mode</span>
-                    </div>
+                    <div class="theme-label"><i data-lucide="moon"></i><span>Dark Mode</span></div>
                   </button>
                   <button class="theme-card" data-theme-choice="light" type="button">
                     <div class="theme-preview light-preview"><span></span><span></span></div>
-                    <div class="theme-label">
-                      <i data-lucide="sun"></i>
-                      <span>Light Mode</span>
-                    </div>
+                    <div class="theme-label"><i data-lucide="sun"></i><span>Light Mode</span></div>
                   </button>
                 </div>
 
@@ -588,32 +640,21 @@
                 </div>
               </div>
 
-              <!-- LANGUAGE PANEL -->
               <div class="settings-panel" id="panel-language">
                 <h2>Language</h2>
                 <p class="panel-desc">Choose your preferred display language.</p>
-
                 <div class="language-list">
                   <label class="lang-option active">
                     <input type="radio" name="language" value="en" checked />
-                    <div>
-                      <strong>English</strong>
-                      <span>Default</span>
-                    </div>
+                    <div><strong>English</strong><span>Default</span></div>
                   </label>
                   <label class="lang-option">
                     <input type="radio" name="language" value="hi" />
-                    <div>
-                      <strong>Hindi</strong>
-                      <span>हिन्दी</span>
-                    </div>
+                    <div><strong>Hindi</strong><span>हिन्दी</span></div>
                   </label>
                   <label class="lang-option">
                     <input type="radio" name="language" value="ur" />
-                    <div>
-                      <strong>Urdu</strong>
-                      <span>اردو</span>
-                    </div>
+                    <div><strong>Urdu</strong><span>اردو</span></div>
                   </label>
                 </div>
               </div>
