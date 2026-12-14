@@ -74,19 +74,103 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
 }
 
+// ==========================================
+// MODAL CLOSE + UNSAVED INPUT CONFIRMATION GUARD
+// ==========================================
+const modalInitialSnapshots = new Map();
+let pendingCloseModalId = null;
+
+function getModalSnapshot(modalEl) {
+  const fields = modalEl.querySelectorAll("form input, form textarea, form select");
+  return Array.from(fields).map((el, idx) => {
+    const key = el.id || el.name || `field_${idx}`;
+    if (el.type === "file") return `${key}:files=${el.files ? el.files.length : 0}`;
+    if (el.type === "checkbox" || el.type === "radio") return `${key}:checked=${el.checked}`;
+    return `${key}:val=${el.value}`;
+  }).join("|");
+}
+
+function captureModalSnapshot(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  modalInitialSnapshots.set(id, getModalSnapshot(el));
+}
+
+function isModalFormDirty(id) {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  const forms = el.querySelectorAll("form");
+  if (!forms.length) return false;
+
+  const initial = modalInitialSnapshots.get(id) ?? "";
+  const current = getModalSnapshot(el);
+  if (current !== initial) return true;
+
+  for (const f of el.querySelectorAll("form input, form textarea")) {
+    if (f.type === "file" && f.files?.length > 0) return true;
+    if (f.type !== "hidden" && f.type !== "file" && f.value.length > 0 && initial === "") return true;
+  }
+  return false;
+}
+
+function forceCloseModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("open");
+  modalInitialSnapshots.delete(id);
+  el.querySelectorAll("form").forEach((f) => f.reset());
+}
+
+function requestCloseModal(id) {
+  if (id === "discardConfirmModal") {
+    document.getElementById("discardConfirmModal")?.classList.remove("open");
+    pendingCloseModalId = null;
+    return;
+  }
+  if (isModalFormDirty(id)) {
+    pendingCloseModalId = id;
+    document.getElementById("discardConfirmModal").classList.add("open");
+    lucide.createIcons();
+    return;
+  }
+  forceCloseModal(id);
+}
+
 function openModal(id) {
   const el = document.getElementById(id);
-  if (el) el.classList.add("open");
+  if (!el) return;
+  el.classList.add("open");
+  captureModalSnapshot(id);
   lucide.createIcons();
 }
 
 function closeModal(id) {
-  const el = document.getElementById(id);
-  if (el) el.classList.remove("open");
+  forceCloseModal(id);
 }
 
 document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-  btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+  btn.addEventListener("click", () => requestCloseModal(btn.dataset.closeModal));
+});
+
+document.getElementById("discardKeepEditingBtn")?.addEventListener("click", () => requestCloseModal("discardConfirmModal"));
+document.getElementById("discardKeepEditingX")?.addEventListener("click", () => requestCloseModal("discardConfirmModal"));
+document.getElementById("discardConfirmCloseBtn")?.addEventListener("click", () => {
+  const target = pendingCloseModalId;
+  document.getElementById("discardConfirmModal")?.classList.remove("open");
+  pendingCloseModalId = null;
+  if (target) forceCloseModal(target);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (document.getElementById("discardConfirmModal")?.classList.contains("open")) {
+      return requestCloseModal("discardConfirmModal");
+    }
+    const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+    if (openModals.length) {
+      requestCloseModal(openModals[openModals.length - 1].id);
+    }
+  }
 });
 
 function isSafeUrl(url) {
@@ -173,6 +257,7 @@ function switchSlStudioModalTab(tabName) {
   document.querySelectorAll(".sl-modal-pane").forEach((pane) => {
     pane.classList.toggle("active", pane.id === `sl-modal-pane-${tabName}`);
   });
+  captureModalSnapshot("socialLinksStudioModal");
 }
 
 document.querySelectorAll("[data-sl-modal-tab]").forEach((btn) => {
@@ -491,6 +576,7 @@ function resetSocialLinkForm() {
   if (lbl) lbl.textContent = "No icon chosen";
   const saveBtn = document.getElementById("slSaveLinkBtn");
   if (saveBtn) saveBtn.textContent = "Save Link Live";
+  captureModalSnapshot("socialLinksStudioModal");
 }
 
 document.getElementById("slResetLinkFormBtn")?.addEventListener("click", resetSocialLinkForm);
