@@ -43,7 +43,7 @@ function isSafeUrl(url) {
 }
 
 function escapeHtml(str) {
-  return String(str || "").replace(/[&<>"']/g, (m) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m]));
+  return String(str || "").replace(/[&<>"']/g, (m) => ({ "&": "&", "<": "<", ">": ">", '"': "", "": "" }[m]));
 }
 
 async function logAdminAction(action, details) {
