@@ -1,6 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getFirestore, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc,
+  collection, onSnapshot, query, orderBy, limit
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBfjZJPbDuH8Zay_kCufHherIGZQO-3h7s",
@@ -21,21 +24,70 @@ const db = getFirestore(app);
 lucide.createIcons();
 
 // ==========================================
-// STATE & SECURITY HELPERS
+// GLOBAL STATE & HELPERS
 // ==========================================
-let currentAdmin = null, adminProfile = null, pendingAvatarDataUrl = "";
-let allMods = [], allUploads = [], allProducts = [], allPolls = [], allUsers = [], allLogs = [], siteConfig = {};
-let allSocialLinks = [], allSubscribers = [], dailyStatsList = [], socialTotals = {};
-let socialProfile = { name: "Rehan", bio: "Minecraft Content Creator & Web Developer from Hyderabad.", avatar: "", showVerified: true, newsletterEnabled: true, ignoreAdminTraffic: true, socials: {} };
+let currentAdmin = null;
+let adminProfile = null;
+let pendingAvatarDataUrl = "";
 
-let editingSocialLinkId = null, slAvatarDataUrl = "";
-let editingModId = null, modThumbDataUrl = "", uploadThumbDataUrl = "", prodThumbDataUrl = "", pollOpt1ImgUrl = "", pollOpt2ImgUrl = "";
+let allMods = [];
+let allUploads = [];
+let allProducts = [];
+let allPolls = [];
+let allUsers = [];
+let allLogs = [];
+let siteConfig = {};
 
-const toastEl = document.getElementById("toast"); let toastTimer;
-function showToast(m) { toastEl.textContent = m; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000); }
-function openModal(id) { document.getElementById(id).classList.add("open"); }
-function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.closeModal)));
+let allSocialLinks = [];
+let allSubscribers = [];
+let dailyStatsList = [];
+let socialTotals = {};
+let socialProfile = {
+  name: "Rehan",
+  bio: "Minecraft Content Creator & Web Developer from Hyderabad. Mods, PNGs, Royal SMP & Gaming!",
+  avatar: "",
+  showVerified: true,
+  newsletterEnabled: true,
+  ignoreAdminTraffic: true,
+  socials: {}
+};
+
+// Form / Modal Upload Buffers
+let editingSocialLinkId = null;
+let slCustomIconDataUrl = "";
+let slAvatarDataUrl = "";
+
+let editingModId = null;
+let modThumbDataUrl = "";
+let pngThumbDataUrl = "";
+let commThumbDataUrl = "";
+let prodThumbDataUrl = "";
+let pollOpt1ImgUrl = "";
+let pollOpt2ImgUrl = "";
+
+const toastEl = document.getElementById("toast");
+let toastTimer;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add("open");
+  lucide.createIcons();
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove("open");
+}
+
+document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+  btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+});
 
 function isSafeUrl(url) {
   const u = (url || "").trim();
@@ -43,7 +95,32 @@ function isSafeUrl(url) {
 }
 
 function escapeHtml(str) {
-  return String(str || "").replace(/[&<>"']/g, (m) => ({ "&": "&", "<": "<", ">": ">", '"': "", "": "" }[m]));
+  return String(str || "").replace(/[&<>"']/g, (m) => ({
+    "&": "&",
+    "<": "<",
+    ">": ">",
+    '': "",
+    "": ""
+  }[m]));
+}
+
+function bindImageFileInput(inputId, labelId, maxKb, onLoaded) {
+  const input = document.getElementById(inputId);
+  const label = document.getElementById(labelId);
+  if (!input) return;
+  input.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > maxKb * 1024) {
+      e.target.value = "";
+      if (label) label.textContent = "Invalid file";
+      return showToast(`Only images under ${maxKb}KB allowed.`);
+    }
+    if (label) label.textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = (ev) => onLoaded(ev.target.result);
+    reader.readAsDataURL(file);
+  });
 }
 
 async function logAdminAction(action, details) {
@@ -67,77 +144,194 @@ setInterval(() => {
 // TOPBAR DROPDOWNS & NAVIGATION
 // ==========================================
 const dropdowns = document.querySelectorAll(".dropdown");
-document.getElementById("adminProfileMenuBtn").addEventListener("click", (e) => { e.stopPropagation(); document.getElementById("adminUploadDropdown").classList.remove("open"); document.getElementById("adminProfileDropdown").classList.toggle("open"); });
-document.getElementById("adminUploadMenuBtn").addEventListener("click", (e) => { e.stopPropagation(); document.getElementById("adminProfileDropdown").classList.remove("open"); document.getElementById("adminUploadDropdown").classList.toggle("open"); });
+document.getElementById("adminProfileMenuBtn")?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("adminUploadDropdown")?.classList.remove("open");
+  document.getElementById("adminProfileDropdown")?.classList.toggle("open");
+});
+
+document.getElementById("adminUploadMenuBtn")?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("adminProfileDropdown")?.classList.remove("open");
+  document.getElementById("adminUploadDropdown")?.classList.toggle("open");
+});
+
 document.addEventListener("click", () => dropdowns.forEach((d) => d.classList.remove("open")));
 
-document.getElementById("adminOpenProfileBtn").addEventListener("click", () => switchTab("settings"));
-document.getElementById("adminOpenLogoutBtn").addEventListener("click", () => openModal("adminLogoutModal"));
-document.getElementById("confirmAdminLogoutBtn").addEventListener("click", async () => { closeModal("adminLogoutModal"); await signOut(auth); showToast("Logged out."); });
-document.getElementById("dashGoSocialBtn").addEventListener("click", () => switchTab("sociallinks"));
+document.getElementById("adminOpenProfileBtn")?.addEventListener("click", () => switchTab("settings"));
+document.getElementById("adminOpenLogoutBtn")?.addEventListener("click", () => openModal("adminLogoutModal"));
+document.getElementById("confirmAdminLogoutBtn")?.addEventListener("click", async () => {
+  closeModal("adminLogoutModal");
+  await signOut(auth);
+  showToast("Logged out.");
+});
 
-document.querySelectorAll("[data-open-upload]").forEach((b) => b.addEventListener("click", () => {
-  const t = b.dataset.openUpload;
-  if (t === "mod") { editingModId = null; modThumbDataUrl = ""; document.getElementById("modForm").reset(); document.getElementById("modModalHeading").textContent = "Upload Mod"; openModal("modUploadModal"); }
-  else if (t === "png" || t === "community") { uploadThumbDataUrl = ""; document.getElementById("uploadAdminForm").reset(); document.getElementById("uploadType").value = t === "png" ? "PNG" : "Community"; document.getElementById("mediaModalHeading").textContent = t === "png" ? "Upload PNG" : "Upload Community Post"; openModal("mediaUploadModal"); }
-  else if (t === "product") { prodThumbDataUrl = ""; document.getElementById("productForm").reset(); openModal("productUploadModal"); }
-  else if (t === "poll") { pollOpt1ImgUrl = ""; pollOpt2ImgUrl = ""; document.getElementById("pollForm").reset(); document.getElementById("pollImagesWrap").classList.add("hidden"); openModal("pollUploadModal"); }
-}));
+function switchSlStudioModalTab(tabName) {
+  document.querySelectorAll("[data-sl-modal-tab]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.slModalTab === tabName);
+  });
+  document.querySelectorAll(".sl-modal-pane").forEach((pane) => {
+    pane.classList.toggle("active", pane.id === `sl-modal-pane-${tabName}`);
+  });
+}
 
-const tabNames = { dashboard: "Dashboard", sociallinks: "Social Links", mods: "Mods Manager", uploads: "PNGs & Community", products: "Products", polls: "Polls Manager", users: "Users", sitecontrol: "Site Control", logs: "Activity Logs", settings: "Settings" };
+document.querySelectorAll("[data-sl-modal-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => switchSlStudioModalTab(btn.dataset.slModalTab));
+});
+
+function openSocialLinksStudioModal(defaultTab = "addlink") {
+  resetSocialLinkForm();
+  fillSocialProfileForm();
+  switchSlStudioModalTab(defaultTab);
+  openModal("socialLinksStudioModal");
+}
+
+document.getElementById("dashOpenSocialModalBtn")?.addEventListener("click", () => openSocialLinksStudioModal("addlink"));
+
+// TOPBAR UPLOAD DROPDOWN HANDLERS
+document.querySelectorAll("[data-open-upload]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const type = btn.dataset.openUpload;
+    if (type === "mod") {
+      editingModId = null;
+      modThumbDataUrl = "";
+      document.getElementById("modForm")?.reset();
+      const lbl = document.getElementById("modThumbFileName");
+      if (lbl) lbl.textContent = "No file";
+      document.getElementById("modModalHeading").textContent = "Upload Mod";
+      openModal("modUploadModal");
+    } else if (type === "png") {
+      pngThumbDataUrl = "";
+      document.getElementById("pngUploadForm")?.reset();
+      const lbl = document.getElementById("pngThumbFileName");
+      if (lbl) lbl.textContent = "No PNG chosen";
+      openModal("pngUploadModal");
+    } else if (type === "community") {
+      commThumbDataUrl = "";
+      document.getElementById("commUploadForm")?.reset();
+      const lbl = document.getElementById("commThumbFileName");
+      if (lbl) lbl.textContent = "No photo chosen";
+      openModal("communityUploadModal");
+    } else if (type === "product") {
+      prodThumbDataUrl = "";
+      document.getElementById("productForm")?.reset();
+      const lbl = document.getElementById("prodThumbFileName");
+      if (lbl) lbl.textContent = "No file";
+      openModal("productUploadModal");
+    } else if (type === "poll") {
+      pollOpt1ImgUrl = "";
+      pollOpt2ImgUrl = "";
+      document.getElementById("pollForm")?.reset();
+      document.getElementById("pollImagesWrap")?.classList.add("hidden");
+      const n1 = document.getElementById("pollOpt1Name");
+      const n2 = document.getElementById("pollOpt2Name");
+      if (n1) n1.textContent = "None";
+      if (n2) n2.textContent = "None";
+      openModal("pollUploadModal");
+    } else if (type === "sociallinks") {
+      openSocialLinksStudioModal("addlink");
+    }
+  });
+});
+
+// SIDEBAR TABS
+const tabNames = {
+  dashboard: "Dashboard",
+  sociallinks: "Social Links",
+  mods: "Mods Manager",
+  pngs: "Minecraft PNGs",
+  community: "Community Posts",
+  products: "Products",
+  polls: "Polls Manager",
+  users: "Users",
+  sitecontrol: "Site Control",
+  logs: "Activity Logs",
+  settings: "Settings"
+};
+
 function switchTab(t) {
   document.querySelectorAll(".nav-item[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
   document.querySelectorAll(".tab-section").forEach((s) => s.classList.toggle("active", s.id === `tab-${t}`));
-  document.getElementById("topbarTitle").textContent = tabNames[t] || t;
+  const titleEl = document.getElementById("topbarTitle");
+  if (titleEl) titleEl.textContent = tabNames[t] || t;
   document.body.classList.remove("sidebar-open");
   if (t === "sociallinks") renderSocialAnalytics();
 }
-document.querySelectorAll(".nav-item[data-tab]").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-document.getElementById("menuToggleBtn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
-document.getElementById("sidebarBackdrop").addEventListener("click", () => document.body.classList.remove("sidebar-open"));
 
-// Social Links Sub-Tabs
-document.querySelectorAll(".sl-subtab").forEach((b) => b.addEventListener("click", () => {
-  const sub = b.dataset.slSub;
-  document.querySelectorAll(".sl-subtab").forEach((x) => x.classList.toggle("active", x === b));
-  document.querySelectorAll(".sl-subpanel").forEach((p) => p.classList.toggle("active", p.id === `sl-sub-${sub}`));
-  if (sub === "analytics") renderSocialAnalytics();
-}));
+document.querySelectorAll(".nav-item[data-tab]").forEach((b) => {
+  b.addEventListener("click", () => switchTab(b.dataset.tab));
+});
 
-document.querySelectorAll(".settings-tab").forEach((t) => t.addEventListener("click", () => {
-  document.querySelectorAll(".settings-tab").forEach((x) => x.classList.toggle("active", x === t));
-  document.querySelectorAll(".settings-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${t.dataset.settingsTab}`));
-}));
-document.getElementById("setDarkBtn").addEventListener("click", () => { document.documentElement.setAttribute("data-theme", "dark"); localStorage.setItem("mh_theme", "dark"); });
-document.getElementById("setLightBtn").addEventListener("click", () => { document.documentElement.setAttribute("data-theme", "light"); localStorage.setItem("mh_theme", "light"); });
+document.getElementById("menuToggleBtn")?.addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+document.getElementById("sidebarBackdrop")?.addEventListener("click", () => document.body.classList.remove("sidebar-open"));
+
+// Social Links 2 Sub-tabs (Links & Preview | Analytics & Newsletter)
+document.querySelectorAll(".sl-subtab").forEach((b) => {
+  b.addEventListener("click", () => {
+    const sub = b.dataset.slSub;
+    document.querySelectorAll(".sl-subtab").forEach((x) => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".sl-subpanel").forEach((p) => p.classList.toggle("active", p.id === `sl-sub-${sub}`));
+    if (sub === "analytics") renderSocialAnalytics();
+  });
+});
+
+// Settings Sub-tabs & Theme
+document.querySelectorAll(".settings-tab").forEach((t) => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".settings-tab").forEach((x) => x.classList.toggle("active", x === t));
+    document.querySelectorAll(".settings-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${t.dataset.settingsTab}`));
+  });
+});
+
+document.getElementById("setDarkBtn")?.addEventListener("click", () => {
+  document.documentElement.setAttribute("data-theme", "dark");
+  localStorage.setItem("mh_theme", "dark");
+});
+document.getElementById("setLightBtn")?.addEventListener("click", () => {
+  document.documentElement.setAttribute("data-theme", "light");
+  localStorage.setItem("mh_theme", "light");
+});
 document.documentElement.setAttribute("data-theme", localStorage.getItem("mh_theme") || "dark");
 
 // ==========================================
-// AUTHENTICATION
+// AUTHENTICATION & ADMIN PROFILE SYNC
 // ==========================================
-document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const em = document.getElementById("loginEmail").value.trim().toLowerCase(), errEl = document.getElementById("loginError");
-  if (!ADMIN_EMAILS.includes(em)) { errEl.textContent = "Not an authorized admin email."; return errEl.classList.remove("hidden"); }
-  try { await signInWithEmailAndPassword(auth, em, document.getElementById("loginPassword").value); }
-  catch (err) { errEl.textContent = err.message; errEl.classList.remove("hidden"); }
+  const em = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const errEl = document.getElementById("loginError");
+  if (!ADMIN_EMAILS.includes(em)) {
+    errEl.textContent = "Not an authorized admin email.";
+    return errEl.classList.remove("hidden");
+  }
+  try {
+    await signInWithEmailAndPassword(auth, em, document.getElementById("loginPassword").value);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+  }
 });
 
 let started = false;
 onAuthStateChanged(auth, async (user) => {
   if (user && ADMIN_EMAILS.includes((user.email || "").toLowerCase())) {
     currentAdmin = user;
-    document.getElementById("loginGate").classList.add("hidden");
-    document.getElementById("adminApp").classList.remove("hidden");
+    document.getElementById("loginGate")?.classList.add("hidden");
+    document.getElementById("adminApp")?.classList.remove("hidden");
     const snap = await getDoc(doc(db, "users", user.uid));
-    adminProfile = snap.exists() ? snap.data() : { displayName: "Rehan", username: "admin", email: user.email, bio: "", avatar: "" };
+    adminProfile = snap.exists()
+      ? snap.data()
+      : { displayName: "Rehan", username: "admin", email: user.email, bio: "", avatar: "" };
     renderAdminProfileUI();
-    if (!started) { startListeners(); started = true; }
+    if (!started) {
+      startListeners();
+      started = true;
+    }
     lucide.createIcons();
   } else {
     currentAdmin = null;
-    document.getElementById("adminApp").classList.add("hidden");
-    document.getElementById("loginGate").classList.remove("hidden");
+    document.getElementById("adminApp")?.classList.add("hidden");
+    document.getElementById("loginGate")?.classList.remove("hidden");
   }
 });
 
@@ -145,25 +339,36 @@ function renderAdminProfileUI() {
   if (!adminProfile) return;
   const n = adminProfile.displayName || "Rehan";
   pendingAvatarDataUrl = adminProfile.avatar || "";
-  const avatarHTML = adminProfile.avatar ? `<img src="${adminProfile.avatar}"/>` : n.charAt(0).toUpperCase();
-  document.getElementById("adminProfileMenuBtn").innerHTML = avatarHTML;
-  document.getElementById("profileAvatarPreview").innerHTML = avatarHTML;
+  const avatarHTML = adminProfile.avatar ? `<img src="${adminProfile.avatar}" alt="Avatar"/>` : escapeHtml(n.charAt(0).toUpperCase());
+  const topBtn = document.getElementById("adminProfileMenuBtn");
+  const prevBox = document.getElementById("profileAvatarPreview");
+  if (topBtn) topBtn.innerHTML = avatarHTML;
+  if (prevBox) prevBox.innerHTML = avatarHTML;
   document.getElementById("profileDisplayName").value = adminProfile.displayName || "";
   document.getElementById("profileUsername").value = adminProfile.username || "";
   document.getElementById("profileBio").value = adminProfile.bio || "";
   document.getElementById("profileEmailReadonly").value = adminProfile.email || currentAdmin.email;
 }
 
-document.getElementById("profileAvatarFile").addEventListener("change", (e) => {
-  const f = e.target.files[0]; if (!f || f.size > 600 * 1024) return showToast("Keep photo under 600KB.");
-  const r = new FileReader(); r.onload = (ev) => { pendingAvatarDataUrl = ev.target.result; document.getElementById("profileAvatarPreview").innerHTML = `<img src="${pendingAvatarDataUrl}"/>`; }; r.readAsDataURL(f);
+bindImageFileInput("profileAvatarFile", null, 600, (dataUrl) => {
+  pendingAvatarDataUrl = dataUrl;
+  const prevBox = document.getElementById("profileAvatarPreview");
+  if (prevBox) prevBox.innerHTML = `<img src="${dataUrl}" alt="Preview"/>`;
 });
-document.getElementById("adminProfileForm").addEventListener("submit", async (e) => {
+
+document.getElementById("adminProfileForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const displayName = document.getElementById("profileDisplayName").value.trim(), username = document.getElementById("profileUsername").value.trim(), bio = document.getElementById("profileBio").value.trim();
-  await setDoc(doc(db, "users", currentAdmin.uid), { displayName, username, usernameLower: username.toLowerCase(), bio, avatar: pendingAvatarDataUrl }, { merge: true });
+  const displayName = document.getElementById("profileDisplayName").value.trim();
+  const username = document.getElementById("profileUsername").value.trim();
+  const bio = document.getElementById("profileBio").value.trim();
+  await setDoc(
+    doc(db, "users", currentAdmin.uid),
+    { displayName, username, usernameLower: username.toLowerCase(), bio, avatar: pendingAvatarDataUrl },
+    { merge: true }
+  );
   adminProfile = { ...adminProfile, displayName, username, bio, avatar: pendingAvatarDataUrl };
-  renderAdminProfileUI(); showToast("Account synced to both sites!");
+  renderAdminProfileUI();
+  showToast("Account synced to both sites!");
 });
 
 // ==========================================
@@ -203,41 +408,132 @@ function startListeners() {
     renderSubscribersTable();
   });
 
-  onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (s) => { allMods = s.docs.map((d) => ({ id: d.id, ...d.data() })); updateStats(); renderModsGrid(); });
-  onSnapshot(query(collection(db, "uploads"), orderBy("createdAt", "desc")), (s) => { allUploads = s.docs.map((d) => ({ id: d.id, ...d.data() })); updateStats(); renderUploadsGrid(); });
-  onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (s) => { allProducts = s.docs.map((d) => ({ id: d.id, ...d.data() })); updateStats(); renderProductsGrid(); });
-  onSnapshot(query(collection(db, "polls"), orderBy("createdAt", "desc")), (s) => { allPolls = s.docs.map((d) => ({ id: d.id, ...d.data() })); updateStats(); renderPollsGrid(); });
-  onSnapshot(collection(db, "users"), (s) => { allUsers = s.docs.map((d) => ({ id: d.id, ...d.data() })); updateStats(); renderUsersTable(); });
-
-  onSnapshot(doc(db, "site_config", "main"), (s) => {
-    if (!s.exists()) return; siteConfig = s.data();
-    document.getElementById("bannerEnabledToggle").checked = Boolean(siteConfig.bannerEnabled);
-    document.getElementById("bannerText").value = siteConfig.bannerText || ""; document.getElementById("bannerLink").value = siteConfig.bannerLink || "";
-    document.getElementById("maintenanceToggle").checked = Boolean(siteConfig.maintenanceMode); document.getElementById("maintenanceMsg").value = siteConfig.maintenanceMsg || "";
+  onSnapshot(query(collection(db, "mods"), orderBy("createdAt", "desc")), (s) => {
+    allMods = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    updateStats();
+    renderModsGrid();
   });
 
-  onSnapshot(query(collection(db, "admin_logs"), orderBy("createdAt", "desc"), limit(25)), (s) => { allLogs = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderLogs(); });
+  onSnapshot(query(collection(db, "uploads"), orderBy("createdAt", "desc")), (s) => {
+    allUploads = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    updateStats();
+    renderPngsGrid();
+    renderCommunityGrid();
+  });
+
+  onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (s) => {
+    allProducts = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    updateStats();
+    renderProductsGrid();
+  });
+
+  onSnapshot(query(collection(db, "polls"), orderBy("createdAt", "desc")), (s) => {
+    allPolls = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    updateStats();
+    renderPollsGrid();
+  });
+
+  onSnapshot(collection(db, "users"), (s) => {
+    allUsers = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    updateStats();
+    renderUsersTable();
+  });
+
+  onSnapshot(doc(db, "site_config", "main"), (s) => {
+    if (!s.exists()) return;
+    siteConfig = s.data();
+    document.getElementById("bannerEnabledToggle").checked = Boolean(siteConfig.bannerEnabled);
+    document.getElementById("bannerText").value = siteConfig.bannerText || "";
+    document.getElementById("bannerLink").value = siteConfig.bannerLink || "";
+    document.getElementById("maintenanceToggle").checked = Boolean(siteConfig.maintenanceMode);
+    document.getElementById("maintenanceMsg").value = siteConfig.maintenanceMsg || "";
+  });
+
+  onSnapshot(query(collection(db, "admin_logs"), orderBy("createdAt", "desc"), limit(25)), (s) => {
+    allLogs = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderLogs();
+  });
 }
 
 function updateStats() {
+  const pngCount = allUploads.filter((u) => u.type === "PNG").length;
+  const commCount = allUploads.filter((u) => u.type === "Community").length;
+
   document.getElementById("statMods").textContent = allMods.length;
   document.getElementById("statViewsLikes").textContent = `${allMods.reduce((a, m) => a + (m.views || 0), 0)} views · ${allMods.reduce((a, m) => a + (m.likes?.length || 0), 0)} likes`;
-  document.getElementById("statUploads").textContent = allUploads.length;
+  document.getElementById("statPngs").textContent = pngCount;
+  document.getElementById("statCommFoot").textContent = `${commCount} community posts`;
   document.getElementById("statSocialClicks").textContent = socialTotals.clicks || 0;
   document.getElementById("statSocialViewsFoot").textContent = `${socialTotals.views || 0} page views`;
   document.getElementById("statUsers").textContent = allUsers.length;
   document.getElementById("statBannedUsers").textContent = `${allUsers.filter((u) => u.banned).length} banned`;
 
   document.getElementById("badgeMods").textContent = allMods.length;
-  document.getElementById("badgeUploads").textContent = allUploads.length;
+  document.getElementById("badgePngs").textContent = pngCount;
+  document.getElementById("badgeCommunity").textContent = commCount;
   document.getElementById("badgeProducts").textContent = allProducts.length;
   document.getElementById("badgePolls").textContent = allPolls.length;
   document.getElementById("badgeUsers").textContent = allUsers.length;
 }
 
 // ==========================================
-// SOCIAL LINKS: PROFILE, LINKS CRUD, DRAG-DROP REORDER, LIVE PREVIEW, QR
+// SOCIAL LINKS STUDIO (LINKS + CUSTOM ICON + PROFILE + NEWSLETTER)
 // ==========================================
+bindImageFileInput("slLinkCustomIconFile", "slLinkCustomIconFileName", 400, (dataUrl) => {
+  slCustomIconDataUrl = dataUrl;
+});
+
+function resetSocialLinkForm() {
+  editingSocialLinkId = null;
+  slCustomIconDataUrl = "";
+  document.getElementById("socialLinkForm")?.reset();
+  const lbl = document.getElementById("slLinkCustomIconFileName");
+  if (lbl) lbl.textContent = "No icon chosen";
+  const saveBtn = document.getElementById("slSaveLinkBtn");
+  if (saveBtn) saveBtn.textContent = "Save Link Live";
+}
+
+document.getElementById("slResetLinkFormBtn")?.addEventListener("click", resetSocialLinkForm);
+
+document.getElementById("socialLinkForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = document.getElementById("slLinkTitleInput").value.trim();
+  const url = document.getElementById("slLinkUrlInput").value.trim();
+  if (!isSafeUrl(url)) return showToast("Please enter a valid https:// or #section URL.");
+
+  const customUrlInput = document.getElementById("slLinkCustomIconUrl").value.trim();
+  const existingLink = editingSocialLinkId ? allSocialLinks.find((x) => x.id === editingSocialLinkId) : null;
+  const finalCustomIcon = slCustomIconDataUrl || customUrlInput || (editingSocialLinkId ? (existingLink?.customIconUrl || "") : "");
+
+  const payload = {
+    title,
+    url,
+    description: document.getElementById("slLinkDescInput").value.trim(),
+    icon: document.getElementById("slLinkIconInput").value,
+    customIconUrl: finalCustomIcon,
+    visible: document.getElementById("slLinkVisibleInput").value === "true",
+    startDate: document.getElementById("slLinkStartInput").value || "",
+    endDate: document.getElementById("slLinkEndInput").value || ""
+  };
+
+  if (editingSocialLinkId) {
+    await updateDoc(doc(db, "social_links", editingSocialLinkId), payload);
+    await logAdminAction("Social Link Edited", title);
+    showToast("Link updated live!");
+  } else {
+    await addDoc(collection(db, "social_links"), {
+      ...payload,
+      order: allSocialLinks.length,
+      clicks: 0,
+      createdAt: new Date().toISOString()
+    });
+    await logAdminAction("Social Link Added", title);
+    showToast("Link added live!");
+  }
+  resetSocialLinkForm();
+  closeModal("socialLinksStudioModal");
+});
+
 function fillSocialProfileForm() {
   document.getElementById("slNameInput").value = socialProfile.name || "Rehan";
   document.getElementById("slBioInput").value = socialProfile.bio || "";
@@ -256,12 +552,11 @@ function fillSocialProfileForm() {
   document.getElementById("slSocEmail").value = s.email || "";
 }
 
-document.getElementById("slAvatarFile").addEventListener("change", (e) => {
-  const f = e.target.files[0]; if (!f || f.size > 600 * 1024) return showToast("Keep image under 600KB.");
-  const r = new FileReader(); r.onload = (ev) => { slAvatarDataUrl = ev.target.result; }; r.readAsDataURL(f);
+bindImageFileInput("slAvatarFile", "slAvatarFileName", 600, (dataUrl) => {
+  slAvatarDataUrl = dataUrl;
 });
 
-document.getElementById("slProfileForm").addEventListener("submit", async (e) => {
+document.getElementById("slProfileForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const avatarUrlInput = document.getElementById("slAvatarUrl").value.trim();
   const finalAvatar = slAvatarDataUrl || avatarUrlInput || socialProfile.avatar || "";
@@ -272,7 +567,6 @@ document.getElementById("slProfileForm").addEventListener("submit", async (e) =>
     avatar: finalAvatar,
     showVerified: document.getElementById("slShowVerifiedToggle").checked,
     ignoreAdminTraffic: document.getElementById("slIgnoreAdminToggle").checked,
-    newsletterEnabled: document.getElementById("slNewsletterEnableToggle").checked,
     socials: {
       youtube: document.getElementById("slSocYoutube").value.trim(),
       instagram: document.getElementById("slSocInstagram").value.trim(),
@@ -286,47 +580,14 @@ document.getElementById("slProfileForm").addEventListener("submit", async (e) =>
 
   await setDoc(doc(db, "site_config", "social_profile"), payload, { merge: true });
   slAvatarDataUrl = "";
+  const lbl = document.getElementById("slAvatarFileName");
+  if (lbl) lbl.textContent = "No photo chosen";
   await logAdminAction("Social Profile Updated", payload.name);
-  showToast("Social Links profile saved live!");
+  showToast("Profile & badges saved live!");
+  closeModal("socialLinksStudioModal");
 });
 
-// Add / Edit Social Link Modal
-document.getElementById("openAddSocialLinkBtn").addEventListener("click", () => {
-  editingSocialLinkId = null;
-  document.getElementById("slModalTitle").textContent = "Add Social Link";
-  document.getElementById("socialLinkForm").reset();
-  openModal("socialLinkModal");
-});
-
-document.getElementById("socialLinkForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const title = document.getElementById("slLinkTitleInput").value.trim();
-  const url = document.getElementById("slLinkUrlInput").value.trim();
-  if (!isSafeUrl(url)) return showToast("Please enter a valid https:// or #section URL.");
-
-  const payload = {
-    title,
-    url,
-    description: document.getElementById("slLinkDescInput").value.trim(),
-    icon: document.getElementById("slLinkIconInput").value,
-    visible: document.getElementById("slLinkVisibleInput").value === "true",
-    startDate: document.getElementById("slLinkStartInput").value || "",
-    endDate: document.getElementById("slLinkEndInput").value || ""
-  };
-
-  if (editingSocialLinkId) {
-    await updateDoc(doc(db, "social_links", editingSocialLinkId), payload);
-    await logAdminAction("Social Link Edited", title);
-    showToast("Link updated!");
-  } else {
-    await addDoc(collection(db, "social_links"), { ...payload, order: allSocialLinks.length, clicks: 0, createdAt: new Date().toISOString() });
-    await logAdminAction("Social Link Added", title);
-    showToast("Link added live!");
-  }
-  closeModal("socialLinkModal");
-});
-
-// Drag & Drop + Up/Down Reorder
+// DRAG & DROP + UP/DOWN REORDER
 let dragSrcIndex = null;
 
 async function persistSocialLinksOrder(reordered) {
@@ -340,9 +601,10 @@ async function persistSocialLinksOrder(reordered) {
 
 function renderAdminSocialLinksList() {
   const box = document.getElementById("slAdminLinksList");
+  if (!box) return;
   box.innerHTML = "";
   if (!allSocialLinks.length) {
-    box.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">No links added yet. Click "+ Add Link" above!</p>`;
+    box.innerHTML = `<p class="muted-text" style="text-align:center;padding:24px;">No links added yet. Click Top-Right <strong>Upload → Social Links</strong> to add links!</p>`;
     return;
   }
 
@@ -355,7 +617,7 @@ function renderAdminSocialLinksList() {
       <div class="sl-row-left">
         <i data-lucide="grip-vertical" class="sl-drag-grip"></i>
         <div class="sl-row-info">
-          <strong>${escapeHtml(link.title)} ${link.visible === false ? '<span class="badge danger">Hidden</span>' : ''}</strong>
+          <strong>${escapeHtml(link.title)} ${link.visible === false ? '<span class="badge danger">Hidden</span>' : ""}</strong>
           <span>${escapeHtml(link.url)} · ${link.clicks || 0} clicks</span>
         </div>
       </div>
@@ -368,9 +630,8 @@ function renderAdminSocialLinksList() {
       </div>
     `;
 
-    // Drag events
     row.addEventListener("dragstart", () => { dragSrcIndex = idx; row.classList.add("dragging"); });
-    row.addEventListener("dragend", () => { row.classList.remove("dragging"); });
+    row.addEventListener("dragend", () => row.classList.remove("dragging"));
     row.addEventListener("dragover", (e) => e.preventDefault());
     row.addEventListener("drop", async (e) => {
       e.preventDefault();
@@ -381,13 +642,13 @@ function renderAdminSocialLinksList() {
       await persistSocialLinksOrder(copy);
     });
 
-    // Up / Down buttons (Mobile friendly)
     row.querySelector(".up-btn").addEventListener("click", async () => {
       if (idx === 0) return;
       const copy = [...allSocialLinks];
       [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
       await persistSocialLinksOrder(copy);
     });
+
     row.querySelector(".down-btn").addEventListener("click", async () => {
       if (idx === allSocialLinks.length - 1) return;
       const copy = [...allSocialLinks];
@@ -395,19 +656,25 @@ function renderAdminSocialLinksList() {
       await persistSocialLinksOrder(copy);
     });
 
-    row.querySelector(".vis-btn").addEventListener("click", () => updateDoc(doc(db, "social_links", link.id), { visible: link.visible === false }));
+    row.querySelector(".vis-btn").addEventListener("click", () => {
+      updateDoc(doc(db, "social_links", link.id), { visible: link.visible === false });
+    });
 
     row.querySelector(".edit-btn").addEventListener("click", () => {
       editingSocialLinkId = link.id;
-      document.getElementById("slModalTitle").textContent = "Edit Social Link";
+      slCustomIconDataUrl = "";
       document.getElementById("slLinkTitleInput").value = link.title || "";
       document.getElementById("slLinkUrlInput").value = link.url || "";
       document.getElementById("slLinkDescInput").value = link.description || "";
       document.getElementById("slLinkIconInput").value = link.icon || "link";
       document.getElementById("slLinkVisibleInput").value = link.visible === false ? "false" : "true";
+      document.getElementById("slLinkCustomIconUrl").value = (link.customIconUrl || "").startsWith("http") ? link.customIconUrl : "";
+      document.getElementById("slLinkCustomIconFileName").textContent = link.customIconUrl ? "Existing icon set" : "No icon chosen";
       document.getElementById("slLinkStartInput").value = link.startDate || "";
       document.getElementById("slLinkEndInput").value = link.endDate || "";
-      openModal("socialLinkModal");
+      document.getElementById("slSaveLinkBtn").textContent = "Update Link Live";
+      switchSlStudioModalTab("addlink");
+      openModal("socialLinksStudioModal");
     });
 
     row.querySelector(".del-btn").addEventListener("click", async () => {
@@ -421,18 +688,21 @@ function renderAdminSocialLinksList() {
   });
 }
 
-// Live Mobile Preview
 function renderLiveMobilePreview() {
   const n = socialProfile.name || "Rehan";
-  document.getElementById("prevAvatar").innerHTML = socialProfile.avatar ? `<img src="${socialProfile.avatar}"/>` : escapeHtml(n.charAt(0).toUpperCase());
+  document.getElementById("prevAvatar").innerHTML = socialProfile.avatar
+    ? `<img src="${socialProfile.avatar}" alt="Avatar"/>`
+    : escapeHtml(n.charAt(0).toUpperCase());
   document.getElementById("prevName").textContent = n;
   document.getElementById("prevBio").textContent = socialProfile.bio || "";
   document.getElementById("prevBadge").classList.toggle("hidden", socialProfile.showVerified === false);
   document.getElementById("prevNlBox").classList.toggle("hidden", socialProfile.newsletterEnabled === false);
 
   const s = socialProfile.socials || {};
-  const activeIcons = Object.entries(s).filter(([, v]) => Boolean(v)).map(([k]) => `<span>${k.slice(0, 2).toUpperCase()}</span>`).join("");
-  document.getElementById("prevIconsRow").innerHTML = activeIcons;
+  document.getElementById("prevIconsRow").innerHTML = Object.entries(s)
+    .filter(([, v]) => Boolean(v))
+    .map(([k]) => `<span>${k.slice(0, 2).toUpperCase()}</span>`)
+    .join("");
 
   const list = document.getElementById("prevLinksList");
   const visibleLinks = allSocialLinks.filter((l) => l.visible !== false);
@@ -442,24 +712,27 @@ function renderLiveMobilePreview() {
 }
 
 // QR Code Modal
-document.getElementById("openQrModalBtn").addEventListener("click", () => {
+document.getElementById("openQrModalBtn")?.addEventListener("click", () => {
   const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(PUBLIC_SITE_URL)}`;
   document.getElementById("qrCodeImg").src = qrApi;
   document.getElementById("downloadQrLink").href = qrApi;
   openModal("qrModal");
 });
-document.getElementById("copyBioUrlBtn").addEventListener("click", () => {
+
+document.getElementById("copyBioUrlBtn")?.addEventListener("click", () => {
   navigator.clipboard?.writeText(PUBLIC_SITE_URL);
   showToast("Website link copied!");
 });
 
 // ==========================================
-// SOCIAL LINKS ANALYTICS (DATE RANGE, LINE CHART, COUNTRY/STATE)
+// SOCIAL LINKS ANALYTICS & NEWSLETTER SUBSCRIBERS
 // ==========================================
-document.getElementById("slDateRangeSelect").addEventListener("change", renderSocialAnalytics);
+document.getElementById("slDateRangeSelect")?.addEventListener("change", renderSocialAnalytics);
 
 function renderSocialAnalytics() {
-  const range = document.getElementById("slDateRangeSelect").value;
+  const rangeEl = document.getElementById("slDateRangeSelect");
+  if (!rangeEl) return;
+  const range = rangeEl.value;
   let views = 0, clicks = 0;
   const countryMap = {}, stateMap = {}, perLinkMap = {};
 
@@ -492,7 +765,9 @@ function renderSocialAnalytics() {
   }
 
   const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) + "%" : "0%";
-  const sortedCountries = Object.entries(countryMap).sort((a, b) => ((b[1].views || 0) + (b[1].clicks || 0)) - ((a[1].views || 0) + (a[1].clicks || 0)));
+  const sortedCountries = Object.entries(countryMap).sort(
+    (a, b) => ((b[1].views || 0) + (b[1].clicks || 0)) - ((a[1].views || 0) + (a[1].clicks || 0))
+  );
   const topCountry = sortedCountries.length ? sortedCountries[0][0].replace(/_/g, " ") : "—";
 
   document.getElementById("slKpiViews").textContent = views;
@@ -500,7 +775,6 @@ function renderSocialAnalytics() {
   document.getElementById("slKpiCtr").textContent = ctr;
   document.getElementById("slKpiCountry").textContent = topCountry;
 
-  // Per-Link Table
   const tbody = document.getElementById("slPerLinkTableBody");
   tbody.innerHTML = allSocialLinks.length
     ? allSocialLinks.map((l) => {
@@ -510,18 +784,21 @@ function renderSocialAnalytics() {
       }).join("")
     : `<tr><td colspan="3" class="muted-text">No links yet.</td></tr>`;
 
-  // Country & State Bars
   renderGeoBars("slCountryBars", sortedCountries.slice(0, 5));
-  const sortedStates = Object.entries(stateMap).sort((a, b) => ((b[1].views || 0) + (b[1].clicks || 0)) - ((a[1].views || 0) + (a[1].clicks || 0)));
+  const sortedStates = Object.entries(stateMap).sort(
+    (a, b) => ((b[1].views || 0) + (b[1].clicks || 0)) - ((a[1].views || 0) + (a[1].clicks || 0))
+  );
   renderGeoBars("slStateBars", sortedStates.slice(0, 5));
-
-  // Line Chart (Last 14 days from dailyStatsList)
   renderTrendSvgChart();
 }
 
 function renderGeoBars(containerId, entries) {
   const box = document.getElementById(containerId);
-  if (!entries.length) { box.innerHTML = `<span class="muted-text">No traffic data yet.</span>`; return; }
+  if (!box) return;
+  if (!entries.length) {
+    box.innerHTML = `<span class="muted-text">No traffic data yet.</span>`;
+    return;
+  }
   const maxVal = Math.max(...entries.map(([, v]) => (v.views || 0) + (v.clicks || 0)), 1);
   box.innerHTML = entries.map(([name, v]) => {
     const tot = (v.views || 0) + (v.clicks || 0);
@@ -532,6 +809,7 @@ function renderGeoBars(containerId, entries) {
 
 function renderTrendSvgChart() {
   const box = document.getElementById("slTrendChartBox");
+  if (!box) return;
   const sorted = [...dailyStatsList].sort((a, b) => (a.date || a.id).localeCompare(b.date || b.id)).slice(-14);
   if (!sorted.length) {
     box.innerHTML = `<p class="muted-text" style="padding:20px;text-align:center;">Visit the Social Links tab on your main site to generate live analytics!</p>`;
@@ -553,19 +831,17 @@ function renderTrendSvgChart() {
   `;
 }
 
-// ==========================================
-// NEWSLETTER MANAGER (TOGGLE, SEARCH, CSV EXPORT, SEND)
-// ==========================================
-document.getElementById("slNewsletterEnableToggle").addEventListener("change", async (e) => {
+document.getElementById("slNewsletterEnableToggle")?.addEventListener("change", async (e) => {
   await setDoc(doc(db, "site_config", "social_profile"), { newsletterEnabled: e.target.checked }, { merge: true });
   showToast(e.target.checked ? "Subscribe box enabled!" : "Subscribe box hidden.");
 });
 
-document.getElementById("slSubSearchInput").addEventListener("input", renderSubscribersTable);
+document.getElementById("slSubSearchInput")?.addEventListener("input", renderSubscribersTable);
 
 function renderSubscribersTable() {
   const tb = document.getElementById("slSubscribersTableBody");
-  const term = document.getElementById("slSubSearchInput").value.trim().toLowerCase();
+  if (!tb) return;
+  const term = (document.getElementById("slSubSearchInput")?.value || "").trim().toLowerCase();
   const list = allSubscribers.filter((s) => (s.email || "").toLowerCase().includes(term));
 
   if (!list.length) {
@@ -577,7 +853,11 @@ function renderSubscribersTable() {
   list.forEach((sub) => {
     const tr = document.createElement("tr");
     const dt = sub.subscribedAt ? new Date(sub.subscribedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
-    tr.innerHTML = `<td>${escapeHtml(sub.email)}</td><td>${dt}</td><td><button class="btn-icon-sm danger del-sub-btn"><i data-lucide="trash-2"></i></button></td>`;
+    tr.innerHTML = `
+      <td style="word-break:break-all;">${escapeHtml(sub.email)}</td>
+      <td style="white-space:nowrap;">${dt}</td>
+      <td style="text-align:right;"><button class="btn-icon-sm danger del-sub-btn" title="Delete"><i data-lucide="trash-2"></i></button></td>
+    `;
     tr.querySelector(".del-sub-btn").addEventListener("click", async () => {
       if (!confirm(`Remove ${sub.email}?`)) return;
       await deleteDoc(doc(db, "newsletter_subscribers", sub.id));
@@ -588,7 +868,7 @@ function renderSubscribersTable() {
   lucide.createIcons();
 }
 
-document.getElementById("slExportCsvBtn").addEventListener("click", () => {
+document.getElementById("slExportCsvBtn")?.addEventListener("click", () => {
   if (!allSubscribers.length) return showToast("No subscribers to export.");
   const rows = ["Email,SubscribedAt", ...allSubscribers.map((s) => `"${s.email}","${s.subscribedAt || ""}"`)];
   const a = document.createElement("a");
@@ -598,7 +878,7 @@ document.getElementById("slExportCsvBtn").addEventListener("click", () => {
   showToast("Subscribers CSV exported!");
 });
 
-document.getElementById("slSendNewsletterForm").addEventListener("submit", async (e) => {
+document.getElementById("slSendNewsletterForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!allSubscribers.length) return showToast("No subscribers yet!");
   const subject = document.getElementById("slNlSubject").value.trim();
@@ -622,6 +902,7 @@ document.getElementById("slSendNewsletterForm").addEventListener("submit", async
       await logAdminAction("Newsletter Sent", `${subject} (${allSubscribers.length} subscribers)`);
       showToast(`Sent to ${allSubscribers.length} subscribers!`);
       e.target.reset();
+      closeModal("socialLinksStudioModal");
     } catch {
       showToast("Resend API failed — opening default Mail app instead.");
     }
@@ -630,111 +911,403 @@ document.getElementById("slSendNewsletterForm").addEventListener("submit", async
     window.open(`mailto:?bcc=${encodeURIComponent(bcc)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + footer)}`);
     await logAdminAction("Newsletter Prepared", subject);
     showToast("Opened your Email app with all subscribers in BCC!");
+    closeModal("socialLinksStudioModal");
   }
 });
 
 // ==========================================
-// MODS, UPLOADS, PRODUCTS, POLLS, USERS, SITE CONTROL, LOGS
+// MODS MANAGER (BEDROCK & JAVA)
 // ==========================================
-const modEd = document.getElementById("modEdition");
-modEd.addEventListener("change", () => document.getElementById("javaModFields").classList.toggle("hidden", modEd.value !== "Java"));
-document.getElementById("modThumbFile").addEventListener("change", (e) => { const f = e.target.files[0]; if (!f || f.size > 700 * 1024) return showToast("Under 700KB."); const r = new FileReader(); r.onload = (ev) => { modThumbDataUrl = ev.target.result; }; r.readAsDataURL(f); });
-document.getElementById("modForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const ed = modEd.value;
-  const payload = { type: "Mod", edition: ed, title: document.getElementById("modTitle").value.trim(), subtitle: document.getElementById("modSubtitle").value.trim(), version: document.getElementById("modVersion").value.trim(), modrinthUrl: document.getElementById("modrinthUrl").value.trim(), curseforgeUrl: document.getElementById("curseforgeUrl").value.trim(), loader: ed === "Java" ? document.getElementById("modLoader").value : "", category: ed === "Java" ? document.getElementById("modCategory").value : "", environment: ed === "Java" ? document.getElementById("modEnvironment").value : "", thumb: modThumbDataUrl || document.getElementById("modThumbUrl").value.trim(), authorId: currentAdmin.uid, author: adminProfile?.displayName || "Admin" };
-  if (editingModId) await updateDoc(doc(db, "mods", editingModId), payload);
-  else await addDoc(collection(db, "mods"), { ...payload, featured: false, views: 0, likes: [], comments: [], createdAt: new Date().toISOString() });
-  closeModal("modUploadModal"); showToast("Mod saved live!");
+bindImageFileInput("modThumbFile", "modThumbFileName", 700, (dataUrl) => {
+  modThumbDataUrl = dataUrl;
 });
-document.getElementById("searchMods").addEventListener("input", renderModsGrid);
-document.getElementById("filterModEdition").addEventListener("change", renderModsGrid);
+
+document.getElementById("modForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const ed = document.getElementById("modEdition").value;
+  const payload = {
+    type: "Mod",
+    edition: ed,
+    title: document.getElementById("modTitle").value.trim(),
+    subtitle: document.getElementById("modSubtitle").value.trim(),
+    version: document.getElementById("modVersion").value.trim(),
+    modrinthUrl: document.getElementById("modrinthUrl").value.trim(),
+    curseforgeUrl: document.getElementById("curseforgeUrl").value.trim(),
+    thumb: modThumbDataUrl || document.getElementById("modThumbUrl").value.trim(),
+    authorId: currentAdmin.uid,
+    author: adminProfile?.displayName || "Admin"
+  };
+
+  if (editingModId) {
+    await updateDoc(doc(db, "mods", editingModId), payload);
+    await logAdminAction("Mod Edited", payload.title);
+    showToast("Mod updated live!");
+  } else {
+    await addDoc(collection(db, "mods"), {
+      ...payload,
+      featured: false,
+      views: 0,
+      likes: [],
+      comments: [],
+      createdAt: new Date().toISOString()
+    });
+    await logAdminAction("Mod Published", payload.title);
+    showToast("Mod published live!");
+  }
+  closeModal("modUploadModal");
+});
+
+document.getElementById("searchMods")?.addEventListener("input", renderModsGrid);
+document.getElementById("filterModEdition")?.addEventListener("change", renderModsGrid);
+
 function renderModsGrid() {
-  const g = document.getElementById("modsAdminGrid"); g.innerHTML = "";
-  const t = document.getElementById("searchMods").value.trim().toLowerCase(), ed = document.getElementById("filterModEdition").value;
-  allMods.filter((m) => (ed === "ALL" || (m.edition || "Java") === ed) && (m.title || "").toLowerCase().includes(t)).forEach((m) => {
-    const c = document.createElement("div"); c.className = "item-card";
-    c.innerHTML = `<div class="item-thumb">${m.thumb ? `<img src="${m.thumb}"/>` : `<i data-lucide="blocks"></i>`}</div><div class="item-body"><div class="item-title">${escapeHtml(m.title)} <span class="badge">${m.edition || "Java"}</span></div><div class="item-sub">${escapeHtml(m.version || "")} · ${m.views || 0} views</div><div class="item-actions"><button class="btn-icon-sm star-btn ${m.featured ? "starred" : ""}"><i data-lucide="star"></i></button><button class="btn-icon-sm edit-btn"><i data-lucide="pencil"></i></button><button class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i></button></div></div>`;
-    c.querySelector(".star-btn").addEventListener("click", () => updateDoc(doc(db, "mods", m.id), { featured: !m.featured }));
-    c.querySelector(".edit-btn").addEventListener("click", () => { editingModId = m.id; modEd.value = m.edition || "Java"; document.getElementById("javaModFields").classList.toggle("hidden", modEd.value !== "Java"); document.getElementById("modTitle").value = m.title || ""; document.getElementById("modSubtitle").value = m.subtitle || ""; document.getElementById("modVersion").value = m.version || ""; document.getElementById("modrinthUrl").value = m.modrinthUrl || ""; document.getElementById("curseforgeUrl").value = m.curseforgeUrl || ""; document.getElementById("modModalHeading").textContent = "Edit Mod"; openModal("modUploadModal"); });
-    c.querySelector(".del-btn").addEventListener("click", () => confirm(`Delete "${m.title}"?`) && deleteDoc(doc(db, "mods", m.id)));
-    g.appendChild(c);
-  }); lucide.createIcons();
+  const g = document.getElementById("modsAdminGrid");
+  if (!g) return;
+  g.innerHTML = "";
+  const t = (document.getElementById("searchMods")?.value || "").trim().toLowerCase();
+  const ed = document.getElementById("filterModEdition")?.value || "ALL";
+
+  allMods
+    .filter((m) => (ed === "ALL" || (m.edition || "Java") === ed) && (m.title || "").toLowerCase().includes(t))
+    .forEach((m) => {
+      const c = document.createElement("div");
+      c.className = "item-card";
+      c.innerHTML = `
+        <div class="item-thumb">${m.thumb ? `<img src="${m.thumb}" alt="${escapeHtml(m.title)}"/>` : `<i data-lucide="blocks"></i>`}</div>
+        <div class="item-body">
+          <div class="item-title">${escapeHtml(m.title)} <span class="badge">${m.edition || "Java"}</span></div>
+          <div class="item-sub">${escapeHtml(m.version || "")} · ${m.views || 0} views</div>
+          <div class="item-actions">
+            <button class="btn-icon-sm star-btn ${m.featured ? "starred" : ""}" title="Feature"><i data-lucide="star"></i></button>
+            <button class="btn-icon-sm edit-btn" title="Edit"><i data-lucide="pencil"></i></button>
+            <button class="btn-icon-sm danger del-btn" title="Delete"><i data-lucide="trash-2"></i></button>
+          </div>
+        </div>
+      `;
+      c.querySelector(".star-btn").addEventListener("click", () => updateDoc(doc(db, "mods", m.id), { featured: !m.featured }));
+      c.querySelector(".edit-btn").addEventListener("click", () => {
+        editingModId = m.id;
+        modThumbDataUrl = "";
+        document.getElementById("modEdition").value = m.edition || "Java";
+        document.getElementById("modTitle").value = m.title || "";
+        document.getElementById("modSubtitle").value = m.subtitle || "";
+        document.getElementById("modVersion").value = m.version || "";
+        document.getElementById("modrinthUrl").value = m.modrinthUrl || "";
+        document.getElementById("curseforgeUrl").value = m.curseforgeUrl || "";
+        document.getElementById("modThumbUrl").value = (m.thumb || "").startsWith("http") ? m.thumb : "";
+        document.getElementById("modThumbFileName").textContent = m.thumb ? "Existing image" : "No file";
+        document.getElementById("modModalHeading").textContent = "Edit Mod";
+        openModal("modUploadModal");
+      });
+      c.querySelector(".del-btn").addEventListener("click", () => {
+        if (confirm(`Delete "${m.title}"?`)) deleteDoc(doc(db, "mods", m.id));
+      });
+      g.appendChild(c);
+    });
+  lucide.createIcons();
 }
 
-document.getElementById("uploadThumbFile").addEventListener("change", (e) => { const f = e.target.files[0]; if (!f || f.size > 700 * 1024) return showToast("Under 700KB."); const r = new FileReader(); r.onload = (ev) => { uploadThumbDataUrl = ev.target.result; }; r.readAsDataURL(f); });
-document.getElementById("uploadAdminForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  await addDoc(collection(db, "uploads"), { type: document.getElementById("uploadType").value, title: document.getElementById("uploadTitle").value.trim(), thumb: uploadThumbDataUrl || document.getElementById("uploadThumbUrl").value.trim(), authorId: currentAdmin.uid, author: adminProfile?.displayName || "Admin", isOwner: true, likes: [], comments: [], createdAt: new Date().toISOString() });
-  closeModal("mediaUploadModal"); showToast("Published live!");
+// ==========================================
+// SEPARATE MINECRAFT PNGS SECTION (WITH HIDDEN SEARCH HASHTAGS)
+// ==========================================
+bindImageFileInput("pngThumbFile", "pngThumbFileName", 700, (dataUrl) => {
+  pngThumbDataUrl = dataUrl;
 });
-document.getElementById("filterUploadType").addEventListener("change", renderUploadsGrid);
-function renderUploadsGrid() {
-  const g = document.getElementById("uploadsAdminGrid"); g.innerHTML = "";
-  const f = document.getElementById("filterUploadType").value;
-  allUploads.filter((u) => f === "ALL" || u.type === f).forEach((item) => {
-    const c = document.createElement("div"); c.className = "item-card";
-    c.innerHTML = `<div class="item-thumb">${item.thumb ? `<img src="${item.thumb}"/>` : `<i data-lucide="image"></i>`}</div><div class="item-body"><div class="item-title">${escapeHtml(item.title)}</div><div class="item-sub">${item.type} · by ${escapeHtml(item.author || "User")}</div><div class="item-actions"><button class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button></div></div>`;
-    c.querySelector(".del-btn").addEventListener("click", () => confirm("Delete?") && deleteDoc(doc(db, "uploads", item.id)));
+
+document.getElementById("pngUploadForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = document.getElementById("pngTitleInput").value.trim();
+  const hashtags = document.getElementById("pngHashtagsInput").value.trim();
+  const thumb = pngThumbDataUrl || document.getElementById("pngThumbUrl").value.trim();
+  if (!thumb) return showToast("Please select a PNG file or paste a URL.");
+
+  await addDoc(collection(db, "uploads"), {
+    type: "PNG",
+    title,
+    hashtags,
+    thumb,
+    authorId: currentAdmin.uid,
+    author: adminProfile?.displayName || "Admin",
+    isOwner: true,
+    likes: [],
+    comments: [],
+    createdAt: new Date().toISOString()
+  });
+
+  await logAdminAction("PNG Uploaded", title);
+  closeModal("pngUploadModal");
+  showToast("Minecraft PNG published live!");
+});
+
+document.getElementById("searchPngsAdmin")?.addEventListener("input", renderPngsGrid);
+
+function renderPngsGrid() {
+  const g = document.getElementById("pngsAdminGrid");
+  if (!g) return;
+  g.innerHTML = "";
+  const term = (document.getElementById("searchPngsAdmin")?.value || "").trim().toLowerCase().replace(/^#/, "");
+
+  const list = allUploads.filter((u) => {
+    if (u.type !== "PNG") return false;
+    if (!term) return true;
+    return (u.title || "").toLowerCase().includes(term) || (u.hashtags || "").toLowerCase().includes(term);
+  });
+
+  if (!list.length) {
+    g.innerHTML = `<p class="muted-text" style="grid-column:1/-1;text-align:center;padding:24px;">No PNGs found.</p>`;
+    return;
+  }
+
+  list.forEach((item) => {
+    const c = document.createElement("div");
+    c.className = "item-card";
+    c.innerHTML = `
+      <div class="item-thumb">${item.thumb ? `<img src="${item.thumb}" alt="${escapeHtml(item.title)}"/>` : `<i data-lucide="image"></i>`}</div>
+      <div class="item-body">
+        <div class="item-title">${escapeHtml(item.title)}</div>
+        <div class="item-sub">${item.hashtags ? escapeHtml(item.hashtags) : "No hashtags"}</div>
+        <div class="item-actions"><button class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button></div>
+      </div>
+    `;
+    c.querySelector(".del-btn").addEventListener("click", () => {
+      if (confirm(`Delete PNG "${item.title}"?`)) deleteDoc(doc(db, "uploads", item.id));
+    });
     g.appendChild(c);
-  }); lucide.createIcons();
+  });
+  lucide.createIcons();
 }
 
-document.getElementById("prodThumbFile").addEventListener("change", (e) => { const f = e.target.files[0]; if (!f || f.size > 700 * 1024) return showToast("Under 700KB."); const r = new FileReader(); r.onload = (ev) => { prodThumbDataUrl = ev.target.result; }; r.readAsDataURL(f); });
-document.getElementById("productForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  await addDoc(collection(db, "products"), { type: "Product", title: document.getElementById("prodTitle").value.trim(), price: document.getElementById("prodPrice").value.trim(), url: document.getElementById("prodUrl").value.trim(), thumb: prodThumbDataUrl || document.getElementById("prodThumbUrl").value.trim(), likes: [], createdAt: new Date().toISOString() });
-  closeModal("productUploadModal"); showToast("Product published!");
+// ==========================================
+// SEPARATE COMMUNITY POSTS SECTION
+// ==========================================
+bindImageFileInput("commThumbFile", "commThumbFileName", 700, (dataUrl) => {
+  commThumbDataUrl = dataUrl;
 });
+
+document.getElementById("commUploadForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!commThumbDataUrl) return showToast("Please select a photo first.");
+  const title = document.getElementById("commTitleInput").value.trim();
+
+  await addDoc(collection(db, "uploads"), {
+    type: "Community",
+    title,
+    description: document.getElementById("commDescInput").value.trim(),
+    hashtags: document.getElementById("commHashtagsInput").value.trim(),
+    thumb: commThumbDataUrl,
+    authorId: currentAdmin.uid,
+    author: adminProfile?.displayName || "Admin",
+    isOwner: true,
+    likes: [],
+    comments: [],
+    createdAt: new Date().toISOString()
+  });
+
+  await logAdminAction("Community Post Published", title);
+  closeModal("communityUploadModal");
+  showToast("Community Post published live!");
+});
+
+document.getElementById("searchCommunityAdmin")?.addEventListener("input", renderCommunityGrid);
+
+function renderCommunityGrid() {
+  const g = document.getElementById("communityAdminGrid");
+  if (!g) return;
+  g.innerHTML = "";
+  const term = (document.getElementById("searchCommunityAdmin")?.value || "").trim().toLowerCase();
+
+  const list = allUploads.filter((u) => {
+    if (u.type !== "Community") return false;
+    if (!term) return true;
+    return (
+      (u.title || "").toLowerCase().includes(term) ||
+      (u.author || "").toLowerCase().includes(term) ||
+      (u.hashtags || "").toLowerCase().includes(term)
+    );
+  });
+
+  if (!list.length) {
+    g.innerHTML = `<p class="muted-text" style="grid-column:1/-1;text-align:center;padding:24px;">No community posts found.</p>`;
+    return;
+  }
+
+  list.forEach((item) => {
+    const c = document.createElement("div");
+    c.className = "item-card";
+    c.innerHTML = `
+      <div class="item-thumb">${item.thumb ? `<img src="${item.thumb}" alt="${escapeHtml(item.title)}"/>` : `<i data-lucide="camera"></i>`}</div>
+      <div class="item-body">
+        <div class="item-title">${escapeHtml(item.title)}</div>
+        <div class="item-sub">by ${escapeHtml(item.author || "User")} · ${(item.likes || []).length} likes</div>
+        <div class="item-actions"><button class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button></div>
+      </div>
+    `;
+    c.querySelector(".del-btn").addEventListener("click", () => {
+      if (confirm(`Delete post "${item.title}"?`)) deleteDoc(doc(db, "uploads", item.id));
+    });
+    g.appendChild(c);
+  });
+  lucide.createIcons();
+}
+
+// ==========================================
+// PRODUCTS, POLLS, USERS, SITE CONTROL, LOGS
+// ==========================================
+bindImageFileInput("prodThumbFile", "prodThumbFileName", 700, (dataUrl) => {
+  prodThumbDataUrl = dataUrl;
+});
+
+document.getElementById("productForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = document.getElementById("prodTitle").value.trim();
+  await addDoc(collection(db, "products"), {
+    type: "Product",
+    title,
+    price: document.getElementById("prodPrice").value.trim(),
+    url: document.getElementById("prodUrl").value.trim(),
+    thumb: prodThumbDataUrl || document.getElementById("prodThumbUrl").value.trim(),
+    likes: [],
+    createdAt: new Date().toISOString()
+  });
+  await logAdminAction("Product Published", title);
+  closeModal("productUploadModal");
+  showToast("Product published!");
+});
+
 function renderProductsGrid() {
-  const g = document.getElementById("productsAdminGrid"); g.innerHTML = "";
+  const g = document.getElementById("productsAdminGrid");
+  if (!g) return;
+  g.innerHTML = "";
   allProducts.forEach((p) => {
-    const c = document.createElement("div"); c.className = "item-card";
-    c.innerHTML = `<div class="item-thumb">${p.thumb ? `<img src="${p.thumb}"/>` : `<i data-lucide="shopping-bag"></i>`}</div><div class="item-body"><div class="item-title">${escapeHtml(p.title)}</div><div class="item-sub">${escapeHtml(p.price || "")}</div><div class="item-actions"><button class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button></div></div>`;
-    c.querySelector(".del-btn").addEventListener("click", () => confirm("Delete product?") && deleteDoc(doc(db, "products", p.id)));
+    const c = document.createElement("div");
+    c.className = "item-card";
+    c.innerHTML = `
+      <div class="item-thumb">${p.thumb ? `<img src="${p.thumb}" alt="${escapeHtml(p.title)}"/>` : `<i data-lucide="shopping-bag"></i>`}</div>
+      <div class="item-body">
+        <div class="item-title">${escapeHtml(p.title)}</div>
+        <div class="item-sub">${escapeHtml(p.price || "")}</div>
+        <div class="item-actions"><button class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button></div>
+      </div>
+    `;
+    c.querySelector(".del-btn").addEventListener("click", () => {
+      if (confirm(`Delete product "${p.title}"?`)) deleteDoc(doc(db, "products", p.id));
+    });
     g.appendChild(c);
-  }); lucide.createIcons();
+  });
+  lucide.createIcons();
 }
 
-document.getElementById("pollType").addEventListener("change", (e) => document.getElementById("pollImagesWrap").classList.toggle("hidden", e.target.value !== "image"));
-document.getElementById("pollOpt1File").addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { pollOpt1ImgUrl = ev.target.result; }; r.readAsDataURL(f); });
-document.getElementById("pollOpt2File").addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { pollOpt2ImgUrl = ev.target.result; }; r.readAsDataURL(f); });
-document.getElementById("pollForm").addEventListener("submit", async (e) => {
-  e.preventDefault(); const pt = document.getElementById("pollType").value;
-  await addDoc(collection(db, "polls"), { pollType: pt, question: document.getElementById("pollQuestion").value.trim(), option1Text: document.getElementById("pollOpt1Text").value.trim(), option2Text: document.getElementById("pollOpt2Text").value.trim(), option1Img: pt === "image" ? pollOpt1ImgUrl : "", option2Img: pt === "image" ? pollOpt2ImgUrl : "", option1Votes: [], option2Votes: [], createdAt: new Date().toISOString() });
-  closeModal("pollUploadModal"); showToast("Poll published!");
+document.getElementById("pollType")?.addEventListener("change", (e) => {
+  document.getElementById("pollImagesWrap")?.classList.toggle("hidden", e.target.value !== "image");
 });
+
+bindImageFileInput("pollOpt1File", "pollOpt1Name", 500, (dataUrl) => { pollOpt1ImgUrl = dataUrl; });
+bindImageFileInput("pollOpt2File", "pollOpt2Name", 500, (dataUrl) => { pollOpt2ImgUrl = dataUrl; });
+
+document.getElementById("pollForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pt = document.getElementById("pollType").value;
+  const question = document.getElementById("pollQuestion").value.trim();
+  await addDoc(collection(db, "polls"), {
+    pollType: pt,
+    question,
+    option1Text: document.getElementById("pollOpt1Text").value.trim(),
+    option2Text: document.getElementById("pollOpt2Text").value.trim(),
+    option1Img: pt === "image" ? pollOpt1ImgUrl : "",
+    option2Img: pt === "image" ? pollOpt2ImgUrl : "",
+    option1Votes: [],
+    option2Votes: [],
+    createdAt: new Date().toISOString()
+  });
+  await logAdminAction("Poll Created", question);
+  closeModal("pollUploadModal");
+  showToast("Poll published!");
+});
+
 function renderPollsGrid() {
-  const g = document.getElementById("pollsAdminGrid"); g.innerHTML = "";
+  const g = document.getElementById("pollsAdminGrid");
+  if (!g) return;
+  g.innerHTML = "";
   allPolls.forEach((p) => {
-    const c = document.createElement("div"); c.className = "item-card";
-    c.innerHTML = `<div class="item-body"><div class="item-title">${escapeHtml(p.question)}</div><div class="item-sub">${escapeHtml(p.option1Text)} (${p.option1Votes?.length || 0}) vs ${escapeHtml(p.option2Text)} (${p.option2Votes?.length || 0})</div><div class="item-actions"><button class="btn-icon-sm danger del-btn">Delete</button></div></div>`;
-    c.querySelector(".del-btn").addEventListener("click", () => confirm("Delete poll?") && deleteDoc(doc(db, "polls", p.id)));
+    const c = document.createElement("div");
+    c.className = "item-card";
+    c.innerHTML = `
+      <div class="item-body">
+        <div class="item-title">${escapeHtml(p.question)}</div>
+        <div class="item-sub">${escapeHtml(p.option1Text)} (${p.option1Votes?.length || 0}) vs ${escapeHtml(p.option2Text)} (${p.option2Votes?.length || 0})</div>
+        <div class="item-actions"><button class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button></div>
+      </div>
+    `;
+    c.querySelector(".del-btn").addEventListener("click", () => {
+      if (confirm("Delete poll?")) deleteDoc(doc(db, "polls", p.id));
+    });
     g.appendChild(c);
   });
+  lucide.createIcons();
 }
 
-document.getElementById("searchUsers").addEventListener("input", renderUsersTable);
+document.getElementById("searchUsers")?.addEventListener("input", renderUsersTable);
+
 function renderUsersTable() {
-  const tb = document.getElementById("usersTableBody"); tb.innerHTML = "";
-  const t = document.getElementById("searchUsers").value.trim().toLowerCase();
-  allUsers.filter((u) => (u.username || u.email || "").toLowerCase().includes(t)).forEach((u) => {
-    const tr = document.createElement("tr"), isAdm = ADMIN_EMAILS.includes((u.email || "").toLowerCase());
-    tr.innerHTML = `<td><strong>${escapeHtml(u.displayName || u.username)}</strong></td><td>@${escapeHtml(u.username || "")}</td><td>${escapeHtml(u.email || "")}</td><td><span class="badge ${u.banned ? "danger" : "success"}">${u.banned ? "Banned" : "Active"}</span></td><td>${isAdm ? `<span class="badge">Owner</span>` : `<button class="btn-icon-sm ban-btn">${u.banned ? "Unban" : "Ban"}</button>`}</td>`;
-    const b = tr.querySelector(".ban-btn"); if (b) b.addEventListener("click", () => updateDoc(doc(db, "users", u.id), { banned: !u.banned }));
-    tb.appendChild(tr);
-  });
+  const tb = document.getElementById("usersTableBody");
+  if (!tb) return;
+  tb.innerHTML = "";
+  const t = (document.getElementById("searchUsers")?.value || "").trim().toLowerCase();
+  allUsers
+    .filter((u) => (u.username || u.email || "").toLowerCase().includes(t))
+    .forEach((u) => {
+      const tr = document.createElement("tr");
+      const isAdm = ADMIN_EMAILS.includes((u.email || "").toLowerCase());
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(u.displayName || u.username)}</strong></td>
+        <td>@${escapeHtml(u.username || "")}</td>
+        <td>${escapeHtml(u.email || "")}</td>
+        <td><span class="badge ${u.banned ? "danger" : "success"}">${u.banned ? "Banned" : "Active"}</span></td>
+        <td>${isAdm ? `<span class="badge">Owner</span>` : `<button class="btn-icon-sm ban-btn">${u.banned ? "Unban" : "Ban"}</button>`}</td>
+      `;
+      const b = tr.querySelector(".ban-btn");
+      if (b) b.addEventListener("click", () => updateDoc(doc(db, "users", u.id), { banned: !u.banned }));
+      tb.appendChild(tr);
+    });
 }
 
-document.getElementById("siteControlForm").addEventListener("submit", async (e) => {
+document.getElementById("siteControlForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  await setDoc(doc(db, "site_config", "main"), { bannerEnabled: document.getElementById("bannerEnabledToggle").checked, bannerText: document.getElementById("bannerText").value.trim(), bannerLink: document.getElementById("bannerLink").value.trim(), maintenanceMode: document.getElementById("maintenanceToggle").checked, maintenanceMsg: document.getElementById("maintenanceMsg").value.trim() }, { merge: true });
+  await setDoc(
+    doc(db, "site_config", "main"),
+    {
+      bannerEnabled: document.getElementById("bannerEnabledToggle").checked,
+      bannerText: document.getElementById("bannerText").value.trim(),
+      bannerLink: document.getElementById("bannerLink").value.trim(),
+      maintenanceMode: document.getElementById("maintenanceToggle").checked,
+      maintenanceMsg: document.getElementById("maintenanceMsg").value.trim()
+    },
+    { merge: true }
+  );
   showToast("Site controls saved!");
 });
-document.getElementById("quickBackupBtn").addEventListener("click", () => {
+
+document.getElementById("quickBackupBtn")?.addEventListener("click", () => {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ socialProfile, socialLinks: allSocialLinks, subscribers: allSubscribers, mods: allMods, uploads: allUploads, products: allProducts, polls: allPolls, users: allUsers, siteConfig }, null, 2)], { type: "application/json" }));
-  a.download = `mh-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  a.href = URL.createObjectURL(
+    new Blob(
+      [JSON.stringify({ socialProfile, socialLinks: allSocialLinks, subscribers: allSubscribers, mods: allMods, uploads: allUploads, products: allProducts, polls: allPolls, users: allUsers, siteConfig }, null, 2)],
+      { type: "application/json" }
+    )
+  );
+  a.download = `mh-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
 });
-function renderLogs() { document.getElementById("logsTableBody").innerHTML = allLogs.map((l) => `<tr><td><span class="badge">${escapeHtml(l.action)}</span></td><td>${escapeHtml(l.details || "")}</td><td>${escapeHtml(l.admin || "")}</td><td>${new Date(l.createdAt).toLocaleTimeString("en-IN")}</td></tr>`).join(""); }
-document.getElementById("clearLogsBtn").addEventListener("click", async () => { for (const l of allLogs) await deleteDoc(doc(db, "admin_logs", l.id)); showToast("Logs cleared."); });
+
+function renderLogs() {
+  const tb = document.getElementById("logsTableBody");
+  if (!tb) return;
+  tb.innerHTML = allLogs
+    .map((l) => `<tr><td><span class="badge">${escapeHtml(l.action)}</span></td><td>${escapeHtml(l.details || "")}</td><td>${escapeHtml(l.admin || "")}</td><td>${new Date(l.createdAt).toLocaleTimeString("en-IN")}</td></tr>`)
+    .join("");
+}
+
+document.getElementById("clearLogsBtn")?.addEventListener("click", async () => {
+  for (const l of allLogs) await deleteDoc(doc(db, "admin_logs", l.id));
+  showToast("Logs cleared.");
+});
