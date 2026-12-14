@@ -32,7 +32,7 @@
   <div class="admin-app hidden" id="adminApp">
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <!-- CLEAN SIDEBAR (NO PROFILE/LOGOUT AT BOTTOM + SOCIAL LINKS + PRODUCTS) -->
+    <!-- LEFT SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon"><i data-lucide="shield-alert"></i></div>
@@ -42,7 +42,7 @@
       <div class="sidebar-section-label">MAIN MENU</div>
       <nav class="nav-list">
         <button class="nav-item active" data-tab="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
-        <button class="nav-item" data-tab="sociallinks"><i data-lucide="share-2"></i><span>Social Links</span></button>
+        <button class="nav-item" data-tab="sociallinks"><i data-lucide="link"></i><span>Social Links</span><span class="nav-badge" id="badgeSocialLinks">0</span></button>
         <button class="nav-item" data-tab="mods"><i data-lucide="blocks"></i><span>Mods Manager</span><span class="nav-badge" id="badgeMods">0</span></button>
         <button class="nav-item" data-tab="uploads"><i data-lucide="layers"></i><span>PNGs & Community</span><span class="nav-badge" id="badgeUploads">0</span></button>
         <button class="nav-item" data-tab="products"><i data-lucide="shopping-bag"></i><span>Products</span><span class="nav-badge" id="badgeProducts">0</span></button>
@@ -55,24 +55,24 @@
         <button class="nav-item" data-tab="sitecontrol"><i data-lucide="sliders"></i><span>Site Control</span></button>
         <button class="nav-item" data-tab="logs"><i data-lucide="history"></i><span>Activity Logs</span></button>
         <button class="nav-item" data-tab="settings"><i data-lucide="settings"></i><span>Settings</span></button>
-        <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" class="nav-item"><i data-lucide="external-link"></i><span>View Live Site</span></a>
+        <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" rel="noopener" class="nav-item"><i data-lucide="external-link"></i><span>View Live Site</span></a>
       </nav>
     </aside>
 
     <div class="workspace">
-      <!-- TOPBAR (MOBILE FIXED: PROFILE BEFORE UPLOAD) -->
+      <!-- TOPBAR -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn mobile-only" id="menuToggleBtn"><i data-lucide="menu"></i></button>
+          <button class="icon-btn mobile-only" id="menuToggleBtn" aria-label="Menu"><i data-lucide="menu"></i></button>
           <h2 class="page-title" id="topbarTitle">Dashboard</h2>
         </div>
 
         <div class="topbar-right">
           <div class="live-pill"><span class="live-dot"></span><span>Live</span><span class="live-clock" id="liveClock">--:--</span></div>
 
-          <!-- PROFILE DROPDOWN (BEFORE UPLOAD) -->
+          <!-- PROFILE DROPDOWN -->
           <div class="dropdown" id="adminProfileDropdown">
-            <button class="profile-btn" id="adminProfileMenuBtn" type="button" title="Profile">A</button>
+            <button class="profile-btn" id="adminProfileMenuBtn" type="button" title="Profile">R</button>
             <div class="dropdown-menu">
               <button class="dropdown-item" id="adminOpenProfileBtn"><i data-lucide="user-circle"></i><span>Profile</span></button>
               <div class="dropdown-divider"></div>
@@ -80,7 +80,7 @@
             </div>
           </div>
 
-          <!-- UPLOAD DROPDOWN (TOP RIGHT) -->
+          <!-- UPLOAD DROPDOWN -->
           <div class="dropdown" id="adminUploadDropdown">
             <button class="btn-upload" id="adminUploadMenuBtn" type="button">
               <i data-lucide="upload"></i>
@@ -104,38 +104,227 @@
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-top"><span class="stat-label">Total Mods</span><div class="stat-icon cyan"><i data-lucide="blocks"></i></div></div><div class="stat-value" id="statMods">0</div><div class="stat-foot" id="statViewsLikes">0 views · 0 likes</div></div>
             <div class="stat-card"><div class="stat-top"><span class="stat-label">PNGs & Posts</span><div class="stat-icon green"><i data-lucide="image"></i></div></div><div class="stat-value" id="statUploads">0</div><div class="stat-foot">Live uploads</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Products</span><div class="stat-icon purple"><i data-lucide="shopping-bag"></i></div></div><div class="stat-value" id="statProducts">0</div><div class="stat-foot">Affiliate & gear</div></div>
+            <div class="stat-card"><div class="stat-top"><span class="stat-label">Social Link Clicks</span><div class="stat-icon purple"><i data-lucide="mouse-pointer-click"></i></div></div><div class="stat-value" id="statSocialClicks">0</div><div class="stat-foot" id="statSocialViewsFoot">0 page views</div></div>
             <div class="stat-card"><div class="stat-top"><span class="stat-label">Users</span><div class="stat-icon orange"><i data-lucide="users"></i></div></div><div class="stat-value" id="statUsers">0</div><div class="stat-foot" id="statBannedUsers">0 banned</div></div>
           </div>
           <div class="panel-card">
-            <div class="panel-header"><h3>Quick Backup</h3></div>
-            <button class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Export Full JSON Backup</span></button>
+            <div class="panel-header"><h3>Quick Actions & Backup</h3></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn-primary" id="dashGoSocialBtn"><i data-lucide="link"></i><span>Manage Social Links</span></button>
+              <button class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Export Full JSON Backup</span></button>
+            </div>
           </div>
         </section>
 
-        <!-- 2. SOCIAL LINKS (BELOW DASHBOARD) -->
+        <!-- 2. SOCIAL LINKS MANAGER (FULL LINKTREE / BEACONS CONTROL + ANALYTICS + NEWSLETTER) -->
         <section class="tab-section" id="tab-sociallinks">
-          <div class="panel-card">
-            <div class="panel-header"><h3>Social Links Manager</h3></div>
-            <form id="socialLinksForm" class="admin-form">
-              <div class="form-row-2">
-                <div class="form-group"><label>YouTube URL</label><input type="url" id="socYoutube" placeholder="https://youtube.com/@..." /></div>
-                <div class="form-group"><label>Instagram URL</label><input type="url" id="socInstagram" placeholder="https://instagram.com/..." /></div>
+          <div class="sl-admin-topbar">
+            <div class="sl-subtabs">
+              <button type="button" class="sl-subtab active" data-sl-sub="links"><i data-lucide="list"></i><span>Links & Preview</span></button>
+              <button type="button" class="sl-subtab" data-sl-sub="profile"><i data-lucide="user-check"></i><span>Profile & Icons</span></button>
+              <button type="button" class="sl-subtab" data-sl-sub="analytics"><i data-lucide="bar-chart-3"></i><span>Analytics</span></button>
+              <button type="button" class="sl-subtab" data-sl-sub="newsletter"><i data-lucide="mail"></i><span>Newsletter (<span id="slSubCountBadge">0</span>)</span></button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-secondary" id="openQrModalBtn"><i data-lucide="qr-code"></i><span>QR Code</span></button>
+              <button type="button" class="btn-primary" id="openAddSocialLinkBtn"><i data-lucide="plus"></i><span>Add Link</span></button>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL A: LINKS MANAGER + LIVE MOBILE PREVIEW -->
+          <div class="sl-subpanel active" id="sl-sub-links">
+            <div class="sl-studio-grid">
+              <div class="panel-card" style="margin-bottom:0;">
+                <div class="panel-header">
+                  <div>
+                    <h3>Your Bio Links</h3>
+                    <span class="muted-text">Drag & drop or use arrows to reorder. Changes sync live.</span>
+                  </div>
+                </div>
+                <div class="sl-admin-list" id="slAdminLinksList"></div>
               </div>
-              <div class="form-row-2">
-                <div class="form-group"><label>Discord Invite URL</label><input type="url" id="socDiscord" placeholder="https://discord.gg/..." /></div>
-                <div class="form-group"><label>X (Twitter) URL</label><input type="url" id="socX" placeholder="https://x.com/..." /></div>
+
+              <!-- LIVE MOBILE PREVIEW -->
+              <div class="sl-preview-phone">
+                <div class="sl-phone-notch">Live Mobile Preview</div>
+                <div class="sl-phone-screen">
+                  <div class="sl-prev-profile">
+                    <div class="sl-prev-avatar" id="prevAvatar">R</div>
+                    <div class="sl-prev-name-row">
+                      <strong id="prevName">Rehan</strong>
+                      <span id="prevBadge" class="owner-pill" style="font-size:0.6rem;padding:2px 6px;">OWNER</span>
+                    </div>
+                    <p id="prevBio">Bio preview...</p>
+                    <div class="sl-prev-icons" id="prevIconsRow"></div>
+                  </div>
+                  <div class="sl-prev-links" id="prevLinksList"></div>
+                  <div class="sl-prev-nl" id="prevNlBox">
+                    <strong>Join My Newsletter</strong>
+                    <span>Email subscribe box enabled</span>
+                  </div>
+                </div>
               </div>
-              <div class="form-row-2">
-                <div class="form-group"><label>Facebook URL</label><input type="url" id="socFacebook" placeholder="https://facebook.com/..." /></div>
-                <div class="form-group"><label>Snapchat / Threads URL</label><input type="url" id="socOther" placeholder="https://..." /></div>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL B: PROFILE & SOCIAL ICONS -->
+          <div class="sl-subpanel" id="sl-sub-profile">
+            <div class="panel-card">
+              <div class="panel-header"><h3>Social Links Profile & Icons</h3></div>
+              <form id="slProfileForm" class="admin-form">
+                <div class="form-row-2">
+                  <div class="form-group"><label>Upload Profile Photo (under 600KB)</label><input type="file" id="slAvatarFile" accept="image/*" /></div>
+                  <div class="form-group"><label>Or Paste Photo URL (Cloudinary / HTTPS)</label><input type="url" id="slAvatarUrl" placeholder="https://res.cloudinary.com/..." /></div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group"><label>Display Name *</label><input type="text" id="slNameInput" required /></div>
+                  <div class="form-group"><label>Short Bio</label><input type="text" id="slBioInput" placeholder="Creator bio..." /></div>
+                </div>
+
+                <div class="form-row-2" style="margin-bottom:14px;">
+                  <div class="setting-row" style="border-top:none;padding-top:0;">
+                    <div><h4>Verified & Owner Badge</h4><span class="muted-text">Show blue tick + OWNER pill</span></div>
+                    <label class="switch"><input type="checkbox" id="slShowVerifiedToggle" checked /><span class="slider"></span></label>
+                  </div>
+                  <div class="setting-row" style="border-top:none;padding-top:0;">
+                    <div><h4>Ignore My Admin Traffic</h4><span class="muted-text">Don't count your own views/clicks</span></div>
+                    <label class="switch"><input type="checkbox" id="slIgnoreAdminToggle" checked /><span class="slider"></span></label>
+                  </div>
+                </div>
+
+                <h4 style="margin:14px 0 10px;">Social Icon Links (Leave blank to hide icon)</h4>
+                <div class="form-row-2">
+                  <div class="form-group"><label>YouTube URL</label><input type="url" id="slSocYoutube" placeholder="https://youtube.com/@..." /></div>
+                  <div class="form-group"><label>Instagram URL</label><input type="url" id="slSocInstagram" placeholder="https://instagram.com/..." /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group"><label>Facebook URL</label><input type="url" id="slSocFacebook" placeholder="https://facebook.com/..." /></div>
+                  <div class="form-group"><label>Snapchat URL</label><input type="url" id="slSocSnapchat" placeholder="https://snapchat.com/add/..." /></div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group"><label>X (Twitter) URL</label><input type="url" id="slSocX" placeholder="https://x.com/..." /></div>
+                  <div class="form-group"><label>Beacons URL</label><input type="url" id="slSocBeacons" placeholder="https://beacons.ai/..." /></div>
+                </div>
+                <div class="form-group"><label>Contact Email</label><input type="email" id="slSocEmail" placeholder="rehan18122006@gmail.com" /></div>
+
+                <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Profile & Social Icons</span></button>
+              </form>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL C: ANALYTICS DASHBOARD -->
+          <div class="sl-subpanel" id="sl-sub-analytics">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Social Links Analytics</h3>
+                <select id="slDateRangeSelect" class="range-select">
+                  <option value="7">Last 7 days</option>
+                  <option value="28" selected>Last 28 days</option>
+                  <option value="90">Last 90 days</option>
+                  <option value="365">Last 365 days</option>
+                  <option value="lifetime">Lifetime</option>
+                </select>
               </div>
-              <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Social Links Live</span></button>
-            </form>
+
+              <!-- 4 KPI CARDS -->
+              <div class="stats-grid">
+                <div class="stat-card" style="margin-bottom:0;background:var(--bg-elevated);"><div class="stat-label">Total Views</div><div class="stat-value" id="slKpiViews">0</div></div>
+                <div class="stat-card" style="margin-bottom:0;background:var(--bg-elevated);"><div class="stat-label">Total Clicks</div><div class="stat-value" id="slKpiClicks">0</div></div>
+                <div class="stat-card" style="margin-bottom:0;background:var(--bg-elevated);"><div class="stat-label">Click Rate (CTR)</div><div class="stat-value" id="slKpiCtr">0%</div></div>
+                <div class="stat-card" style="margin-bottom:0;background:var(--bg-elevated);"><div class="stat-label">Top Country</div><div class="stat-value" id="slKpiCountry" style="font-size:1.3rem;">—</div></div>
+              </div>
+            </div>
+
+            <!-- LINE CHART: VIEWS & CLICKS OVER TIME -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Views & Clicks Over Time</h3>
+                <div class="chart-legend">
+                  <span><i class="leg-dot cyan"></i> Views</span>
+                  <span><i class="leg-dot green"></i> Clicks</span>
+                </div>
+              </div>
+              <div class="chart-wrap" id="slTrendChartBox"></div>
+            </div>
+
+            <!-- PER-LINK TABLE + COUNTRY/STATE BARS -->
+            <div class="form-row-2">
+              <div class="panel-card">
+                <div class="panel-header"><h3>Per-Link Clicks</h3></div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>Link Title</th><th>Clicks</th><th>Share</th></tr></thead>
+                    <tbody id="slPerLinkTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header"><h3>Country & State Breakdown</h3></div>
+                <h4 class="muted-text" style="margin-bottom:8px;">Top Countries</h4>
+                <div id="slCountryBars" class="geo-bars-list"></div>
+                <h4 class="muted-text" style="margin:14px 0 8px;">Top States / Regions</h4>
+                <div id="slStateBars" class="geo-bars-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL D: NEWSLETTER MANAGER & SENDER -->
+          <div class="sl-subpanel" id="sl-sub-newsletter">
+            <div class="panel-card">
+              <div class="setting-row" style="border-top:none;padding-top:0;">
+                <div>
+                  <h4>Enable Newsletter Subscribe Block</h4>
+                  <span class="muted-text">Show or hide the subscribe box on your public Social Links page.</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="slNewsletterEnableToggle" checked /><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <!-- SUBSCRIBERS LIST -->
+              <div class="panel-card">
+                <div class="panel-header">
+                  <h3>Subscribers (<span id="slTotalSubsLabel">0</span>)</h3>
+                  <button type="button" class="btn-secondary" id="slExportCsvBtn"><i data-lucide="download"></i><span>Export CSV</span></button>
+                </div>
+                <div class="form-group">
+                  <input type="text" id="slSubSearchInput" placeholder="Search subscriber email..." />
+                </div>
+                <div class="table-wrap" style="max-height:280px;overflow-y:auto;">
+                  <table class="data-table">
+                    <thead><tr><th>Email</th><th>Joined</th><th>Action</th></tr></thead>
+                    <tbody id="slSubscribersTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- COMPOSE & SEND NEWSLETTER -->
+              <div class="panel-card">
+                <div class="panel-header"><h3>Send Newsletter Email</h3></div>
+                <form id="slSendNewsletterForm" class="admin-form">
+                  <div class="form-group">
+                    <label>Email Subject *</label>
+                    <input type="text" id="slNlSubject" placeholder="e.g., New 1.21 FPS Mod Pack Out Now!" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Message *</label>
+                    <textarea id="slNlBody" rows="4" placeholder="Hey Minecrafters! Check out my latest upload..." required></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label>Optional Resend API Key (Leave empty to open in your Mail App with BCC)</label>
+                    <input type="password" id="slResendKey" placeholder="re_xxxxxxxxx (optional)" />
+                  </div>
+                  <p class="muted-text" style="margin-bottom:10px;">An unsubscribe footer is automatically added to every email.</p>
+                  <button type="submit" class="btn-primary"><i data-lucide="send"></i><span>Send to Subscribers</span></button>
+                </form>
+              </div>
+            </div>
           </div>
         </section>
 
-        <!-- 3. MODS MANAGER (CLEAN — NO INLINE UPLOAD FORM) -->
+        <!-- 3. MODS MANAGER (CLEAN) -->
         <section class="tab-section" id="tab-mods">
           <div class="panel-card">
             <div class="panel-header">
@@ -226,7 +415,7 @@
 
                 <form id="adminProfileForm" class="admin-form">
                   <div class="profile-avatar-editor">
-                    <div class="profile-avatar-preview" id="profileAvatarPreview">A</div>
+                    <div class="profile-avatar-preview" id="profileAvatarPreview">R</div>
                     <div>
                       <label for="profileAvatarFile" class="btn-secondary" style="cursor:pointer;"><i data-lucide="camera"></i><span>Upload Photo</span></label>
                       <input type="file" id="profileAvatarFile" accept="image/*" class="hidden" />
@@ -252,6 +441,62 @@
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT SOCIAL LINK MODAL -->
+  <div class="modal-backdrop" id="socialLinkModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="slModalTitle">Add Social Link</h3><button class="icon-close" data-close-modal="socialLinkModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="socialLinkForm" class="modal-body">
+        <div class="form-group"><label>Link Title *</label><input type="text" id="slLinkTitleInput" placeholder="e.g., Subscribe on YouTube" required /></div>
+        <div class="form-group"><label>Destination URL (https://... or #mods, #pngs) *</label><input type="text" id="slLinkUrlInput" placeholder="https://youtube.com/@..." required /></div>
+        <div class="form-group"><label>Short Description (optional)</label><input type="text" id="slLinkDescInput" placeholder="Daily Minecraft videos & shorts" /></div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Icon</label>
+            <select id="slLinkIconInput">
+              <option value="link">Link</option>
+              <option value="youtube">YouTube</option>
+              <option value="instagram">Instagram</option>
+              <option value="blocks">Minecraft Mods</option>
+              <option value="layers">Minecraft PNGs</option>
+              <option value="shopping-bag">Store / Merch</option>
+              <option value="gamepad-2">Gaming / SMP</option>
+              <option value="sparkles">Beacons / Special</option>
+              <option value="globe">Website</option>
+              <option value="mail">Email</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Visibility</label>
+            <select id="slLinkVisibleInput">
+              <option value="true">Visible (Public)</option>
+              <option value="false">Hidden</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label>Start Date (Optional)</label><input type="date" id="slLinkStartInput" /></div>
+          <div class="form-group"><label>End Date (Optional)</label><input type="date" id="slLinkEndInput" /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="socialLinkModal">Cancel</button><button type="submit" class="btn-primary">Save Link</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR CODE MODAL -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal" style="text-align:center;">
+      <div class="modal-header"><h3>Social Links QR Code</h3><button class="icon-close" data-close-modal="qrModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <p class="modal-text">Scan or download this QR code for your YouTube, Instagram, or Shorts.</p>
+        <img id="qrCodeImg" alt="QR Code" style="width:210px;height:210px;border-radius:12px;border:4px solid #fff;background:#fff;margin-bottom:14px;" />
+        <div class="modal-footer" style="justify-content:center;">
+          <button type="button" class="btn-secondary" id="copyBioUrlBtn"><i data-lucide="copy"></i><span>Copy Site Link</span></button>
+          <a id="downloadQrLink" href="#" download="minecrafthangout-qr.png" class="btn-primary"><i data-lucide="download"></i><span>Download QR</span></a>
+        </div>
+      </div>
     </div>
   </div>
 
