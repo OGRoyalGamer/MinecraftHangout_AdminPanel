@@ -32,7 +32,7 @@
   <div class="admin-app hidden" id="adminApp">
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <!-- LEFT SIDEBAR (SEPARATE PNGS & COMMUNITY SECTIONS) -->
+    <!-- LEFT SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon"><i data-lucide="shield-alert"></i></div>
@@ -80,7 +80,7 @@
             </div>
           </div>
 
-          <!-- UPLOAD DROPDOWN (WITH SOCIAL LINKS AT THE BOTTOM) -->
+          <!-- UPLOAD DROPDOWN -->
           <div class="dropdown" id="adminUploadDropdown">
             <button class="btn-upload" id="adminUploadMenuBtn" type="button">
               <i data-lucide="upload"></i>
@@ -118,7 +118,7 @@
           </div>
         </section>
 
-        <!-- 2. SOCIAL LINKS (ONLY 2 OPTIONS: LINKS & PREVIEW + ANALYTICS & NEWSLETTER) -->
+        <!-- 2. SOCIAL LINKS -->
         <section class="tab-section" id="tab-sociallinks">
           <div class="sl-admin-topbar">
             <div class="sl-subtabs">
@@ -216,7 +216,6 @@
               </div>
             </div>
 
-            <!-- NEWSLETTER TOGGLE & SUBSCRIBERS LIST (MOVED INTO ANALYTICS AS REQUESTED) -->
             <div class="panel-card">
               <div class="setting-row" style="border-top:none;padding-top:0;">
                 <div>
@@ -259,7 +258,7 @@
           </div>
         </section>
 
-        <!-- 4. MINECRAFT PNGS (SEPARATE SECTION) -->
+        <!-- 4. MINECRAFT PNGS -->
         <section class="tab-section" id="tab-pngs">
           <div class="panel-card">
             <div class="panel-header">
@@ -270,7 +269,7 @@
           </div>
         </section>
 
-        <!-- 5. COMMUNITY POSTS (SEPARATE SECTION) -->
+        <!-- 5. COMMUNITY POSTS -->
         <section class="tab-section" id="tab-community">
           <div class="panel-card">
             <div class="panel-header">
@@ -376,7 +375,7 @@
     </div>
   </div>
 
-  <!-- SOCIAL LINKS STUDIO MODAL (FROM UPLOAD -> SOCIAL LINKS) -->
+  <!-- SOCIAL LINKS STUDIO MODAL -->
   <div class="modal-backdrop" id="socialLinksStudioModal">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -390,7 +389,7 @@
           <button type="button" class="modal-tab-btn" data-sl-modal-tab="sendemail">Send Newsletter</button>
         </div>
 
-        <!-- TAB 1: ADD / EDIT SOCIAL LINK WITH ICON UPLOAD OR URL -->
+        <!-- TAB 1: ADD / EDIT SOCIAL LINK -->
         <div class="sl-modal-pane active" id="sl-modal-pane-addlink">
           <form id="socialLinkForm">
             <div class="form-group"><label>Link Title *</label><input type="text" id="slLinkTitleInput" placeholder="e.g., Subscribe on YouTube" required /></div>
@@ -445,13 +444,14 @@
             </div>
 
             <div class="modal-footer">
+              <button type="button" class="btn-secondary" data-close-modal="socialLinksStudioModal">Cancel</button>
               <button type="button" class="btn-secondary" id="slResetLinkFormBtn">Reset</button>
               <button type="submit" class="btn-primary" id="slSaveLinkBtn">Save Link Live</button>
             </div>
           </form>
         </div>
 
-        <!-- TAB 2: PROFILE, VERIFIED/OWNER BADGES, IGNORE ADMIN TRAFFIC & SOCIAL ICONS -->
+        <!-- TAB 2: PROFILE, VERIFIED/OWNER BADGES & SOCIAL ICONS -->
         <div class="sl-modal-pane" id="sl-modal-pane-profileicons">
           <form id="slProfileForm">
             <div class="form-row-2">
@@ -497,6 +497,7 @@
             <div class="form-group"><label>Contact Email</label><input type="email" id="slSocEmail" placeholder="contact@example.com" /></div>
 
             <div class="modal-footer">
+              <button type="button" class="btn-secondary" data-close-modal="socialLinksStudioModal">Cancel</button>
               <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Profile & Badges</span></button>
             </div>
           </form>
@@ -510,6 +511,7 @@
             <div class="form-group"><label>Optional Resend API Key (Leave empty for Mail App BCC)</label><input type="password" id="slResendKey" placeholder="re_xxxxxxxxx (optional)" /></div>
             <p class="muted-text" style="margin-bottom:10px;">An unsubscribe footer is automatically added to every email.</p>
             <div class="modal-footer">
+              <button type="button" class="btn-secondary" data-close-modal="socialLinksStudioModal">Cancel</button>
               <button type="submit" class="btn-primary"><i data-lucide="send"></i><span>Send to Subscribers</span></button>
             </div>
           </form>
@@ -526,6 +528,7 @@
         <p class="modal-text">Scan or download this QR code for your YouTube, Instagram, or Shorts.</p>
         <img id="qrCodeImg" alt="QR Code" style="width:210px;height:210px;border-radius:12px;border:4px solid #fff;background:#fff;margin-bottom:14px;" />
         <div class="modal-footer" style="justify-content:center;">
+          <button type="button" class="btn-secondary" data-close-modal="qrModal">Cancel</button>
           <button type="button" class="btn-secondary" id="copyBioUrlBtn"><i data-lucide="copy"></i><span>Copy Site Link</span></button>
           <a id="downloadQrLink" href="#" download="minecrafthangout-qr.png" class="btn-primary"><i data-lucide="download"></i><span>Download QR</span></a>
         </div>
@@ -577,7 +580,7 @@
     </div>
   </div>
 
-  <!-- UPLOAD PNG MODAL (WITH HIDDEN HASHTAGS FOR SEARCH) -->
+  <!-- UPLOAD PNG MODAL -->
   <div class="modal-backdrop" id="pngUploadModal">
     <div class="modal">
       <div class="modal-header"><h3>Upload Minecraft PNG</h3><button class="icon-close" data-close-modal="pngUploadModal" type="button"><i data-lucide="x"></i></button></div>
@@ -660,6 +663,23 @@
         </div>
         <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="pollUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Poll</button></div>
       </form>
+    </div>
+  </div>
+
+  <!-- UNSAVED FORM DISCARD CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="discardConfirmModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Discard Changes?</h3>
+        <button class="icon-close" id="discardKeepEditingX" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">You have unsaved changes in this form. Are you sure you want to close without saving?</p>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="discardKeepEditingBtn">Cancel</button>
+          <button type="button" class="btn-danger" id="discardConfirmCloseBtn">Yes, Close</button>
+        </div>
+      </div>
     </div>
   </div>
 
