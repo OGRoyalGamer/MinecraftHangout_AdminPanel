@@ -32,6 +32,7 @@
   <div class="admin-app hidden" id="adminApp">
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
+    <!-- CLEAN SIDEBAR (NO PROFILE/LOGOUT AT BOTTOM + SOCIAL LINKS + PRODUCTS) -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon"><i data-lucide="shield-alert"></i></div>
@@ -41,8 +42,10 @@
       <div class="sidebar-section-label">MAIN MENU</div>
       <nav class="nav-list">
         <button class="nav-item active" data-tab="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
+        <button class="nav-item" data-tab="sociallinks"><i data-lucide="share-2"></i><span>Social Links</span></button>
         <button class="nav-item" data-tab="mods"><i data-lucide="blocks"></i><span>Mods Manager</span><span class="nav-badge" id="badgeMods">0</span></button>
         <button class="nav-item" data-tab="uploads"><i data-lucide="layers"></i><span>PNGs & Community</span><span class="nav-badge" id="badgeUploads">0</span></button>
+        <button class="nav-item" data-tab="products"><i data-lucide="shopping-bag"></i><span>Products</span><span class="nav-badge" id="badgeProducts">0</span></button>
         <button class="nav-item" data-tab="polls"><i data-lucide="bar-chart-2"></i><span>Polls Manager</span><span class="nav-badge" id="badgePolls">0</span></button>
         <button class="nav-item" data-tab="users"><i data-lucide="users"></i><span>Users</span><span class="nav-badge" id="badgeUsers">0</span></button>
       </nav>
@@ -54,25 +57,44 @@
         <button class="nav-item" data-tab="settings"><i data-lucide="settings"></i><span>Settings</span></button>
         <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" class="nav-item"><i data-lucide="external-link"></i><span>View Live Site</span></a>
       </nav>
-
-      <div class="sidebar-footer">
-        <div class="admin-mini-profile" id="sidebarProfileClick">
-          <div class="admin-avatar" id="sidebarAvatar">A</div>
-          <div class="admin-mini-info"><div class="admin-mini-name" id="sidebarAdminName">Admin</div><div class="admin-mini-email" id="sidebarAdminEmail">@admin</div></div>
-        </div>
-        <button class="btn-logout-sidebar" id="adminLogoutBtn" title="Logout"><i data-lucide="log-out"></i></button>
-      </div>
     </aside>
 
     <div class="workspace">
+      <!-- TOPBAR (MOBILE FIXED: PROFILE BEFORE UPLOAD) -->
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-btn mobile-only" id="menuToggleBtn"><i data-lucide="menu"></i></button>
           <h2 class="page-title" id="topbarTitle">Dashboard</h2>
         </div>
+
         <div class="topbar-right">
-          <div class="live-pill"><span class="live-dot"></span><span>Live</span><span class="live-clock" id="liveClock">--:--:--</span></div>
-          <button class="icon-btn" id="themeToggleBtn"><i data-lucide="sun" id="themeIcon"></i></button>
+          <div class="live-pill"><span class="live-dot"></span><span>Live</span><span class="live-clock" id="liveClock">--:--</span></div>
+
+          <!-- PROFILE DROPDOWN (BEFORE UPLOAD) -->
+          <div class="dropdown" id="adminProfileDropdown">
+            <button class="profile-btn" id="adminProfileMenuBtn" type="button" title="Profile">A</button>
+            <div class="dropdown-menu">
+              <button class="dropdown-item" id="adminOpenProfileBtn"><i data-lucide="user-circle"></i><span>Profile</span></button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item danger" id="adminOpenLogoutBtn"><i data-lucide="log-out"></i><span>Logout</span></button>
+            </div>
+          </div>
+
+          <!-- UPLOAD DROPDOWN (TOP RIGHT) -->
+          <div class="dropdown" id="adminUploadDropdown">
+            <button class="btn-upload" id="adminUploadMenuBtn" type="button">
+              <i data-lucide="upload"></i>
+              <span class="upload-btn-text">Upload</span>
+              <i data-lucide="chevron-down" class="chevron"></i>
+            </button>
+            <div class="dropdown-menu">
+              <button class="dropdown-item" data-open-upload="png"><i data-lucide="image"></i><span>PNGs</span></button>
+              <button class="dropdown-item" data-open-upload="mod"><i data-lucide="blocks"></i><span>Mods</span></button>
+              <button class="dropdown-item" data-open-upload="product"><i data-lucide="shopping-bag"></i><span>Products</span></button>
+              <button class="dropdown-item" data-open-upload="poll"><i data-lucide="bar-chart-2"></i><span>Polls</span></button>
+              <button class="dropdown-item" data-open-upload="community"><i data-lucide="camera"></i><span>Community Post</span></button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -81,121 +103,40 @@
         <section class="tab-section active" id="tab-dashboard">
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-top"><span class="stat-label">Total Mods</span><div class="stat-icon cyan"><i data-lucide="blocks"></i></div></div><div class="stat-value" id="statMods">0</div><div class="stat-foot" id="statViewsLikes">0 views · 0 likes</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">PNGs & Posts</span><div class="stat-icon green"><i data-lucide="image"></i></div></div><div class="stat-value" id="statUploads">0</div><div class="stat-foot">Live community uploads</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Active Polls</span><div class="stat-icon purple"><i data-lucide="bar-chart-2"></i></div></div><div class="stat-value" id="statPolls">0</div><div class="stat-foot">Text & Image polls</div></div>
+            <div class="stat-card"><div class="stat-top"><span class="stat-label">PNGs & Posts</span><div class="stat-icon green"><i data-lucide="image"></i></div></div><div class="stat-value" id="statUploads">0</div><div class="stat-foot">Live uploads</div></div>
+            <div class="stat-card"><div class="stat-top"><span class="stat-label">Products</span><div class="stat-icon purple"><i data-lucide="shopping-bag"></i></div></div><div class="stat-value" id="statProducts">0</div><div class="stat-foot">Affiliate & gear</div></div>
             <div class="stat-card"><div class="stat-top"><span class="stat-label">Users</span><div class="stat-icon orange"><i data-lucide="users"></i></div></div><div class="stat-value" id="statUsers">0</div><div class="stat-foot" id="statBannedUsers">0 banned</div></div>
           </div>
-
           <div class="panel-card">
-            <div class="panel-header"><h3>Quick Actions</h3></div>
-            <div class="quick-actions-grid">
-              <button class="quick-btn" data-quick="mods"><i data-lucide="plus-circle"></i><span>Add Mod</span></button>
-              <button class="quick-btn" data-quick="polls"><i data-lucide="bar-chart-2"></i><span>Create Poll</span></button>
-              <button class="quick-btn" data-quick="uploads"><i data-lucide="upload"></i><span>Upload PNG</span></button>
-              <button class="quick-btn" id="quickBackupBtn"><i data-lucide="download"></i><span>JSON Backup</span></button>
-            </div>
+            <div class="panel-header"><h3>Quick Backup</h3></div>
+            <button class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Export Full JSON Backup</span></button>
           </div>
         </section>
 
-        <!-- 2. MODS MANAGER (BEDROCK + JAVA + MODRINTH + CURSEFORGE) -->
-        <section class="tab-section" id="tab-mods">
+        <!-- 2. SOCIAL LINKS (BELOW DASHBOARD) -->
+        <section class="tab-section" id="tab-sociallinks">
           <div class="panel-card">
-            <div class="panel-header">
-              <h3 id="modFormHeading">Add New Mod</h3>
-              <button type="button" class="btn-secondary hidden" id="cancelModEditBtn">Cancel Edit</button>
-            </div>
-            <form id="modForm" class="admin-form">
+            <div class="panel-header"><h3>Social Links Manager</h3></div>
+            <form id="socialLinksForm" class="admin-form">
               <div class="form-row-2">
-                <div class="form-group">
-                  <label for="modEdition">Edition *</label>
-                  <select id="modEdition">
-                    <option value="Bedrock">Minecraft Bedrock</option>
-                    <option value="Java">Minecraft Java</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label for="modTitle">Mod Title *</label>
-                  <input type="text" id="modTitle" placeholder="e.g., Sodium FPS Booster" required />
-                </div>
+                <div class="form-group"><label>YouTube URL</label><input type="url" id="socYoutube" placeholder="https://youtube.com/@..." /></div>
+                <div class="form-group"><label>Instagram URL</label><input type="url" id="socInstagram" placeholder="https://instagram.com/..." /></div>
               </div>
-
               <div class="form-row-2">
-                <div class="form-group">
-                  <label for="modrinthUrl">Modrinth URL</label>
-                  <input type="url" id="modrinthUrl" placeholder="https://modrinth.com/mod/..." />
-                </div>
-                <div class="form-group">
-                  <label for="curseforgeUrl">CurseForge URL</label>
-                  <input type="url" id="curseforgeUrl" placeholder="https://www.curseforge.com/minecraft/..." />
-                </div>
+                <div class="form-group"><label>Discord Invite URL</label><input type="url" id="socDiscord" placeholder="https://discord.gg/..." /></div>
+                <div class="form-group"><label>X (Twitter) URL</label><input type="url" id="socX" placeholder="https://x.com/..." /></div>
               </div>
-
               <div class="form-row-2">
-                <div class="form-group">
-                  <label for="modVersion">Game Version *</label>
-                  <input type="text" id="modVersion" placeholder="e.g., 1.21.4, 1.21" required />
-                </div>
-                <div class="form-group">
-                  <label for="modSubtitle">Short Description</label>
-                  <input type="text" id="modSubtitle" placeholder="Short summary of the mod..." />
-                </div>
+                <div class="form-group"><label>Facebook URL</label><input type="url" id="socFacebook" placeholder="https://facebook.com/..." /></div>
+                <div class="form-group"><label>Snapchat / Threads URL</label><input type="url" id="socOther" placeholder="https://..." /></div>
               </div>
-
-              <!-- JAVA ONLY FIELDS -->
-              <div id="javaModFields" class="hidden">
-                <div class="form-row-3">
-                  <div class="form-group">
-                    <label for="modLoader">Loader</label>
-                    <select id="modLoader">
-                      <option value="Fabric">Fabric</option>
-                      <option value="Forge">Forge</option>
-                      <option value="NeoForge">NeoForge</option>
-                      <option value="Quilt">Quilt</option>
-                      <option value="LiteLoader">LiteLoader</option>
-                      <option value="Rift">Rift</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="modCategory">Category</label>
-                    <select id="modCategory">
-                      <option value="Optimization">Optimization</option>
-                      <option value="Adventure">Adventure</option>
-                      <option value="Decoration">Decoration</option>
-                      <option value="Equipment">Equipment</option>
-                      <option value="Food">Food</option>
-                      <option value="Game Mechanics">Game Mechanics</option>
-                      <option value="Library">Library</option>
-                      <option value="Magic">Magic</option>
-                      <option value="Management">Management</option>
-                      <option value="Minigame">Minigame</option>
-                      <option value="Mobs">Mobs</option>
-                      <option value="Social">Social</option>
-                      <option value="Storage">Storage</option>
-                      <option value="Technology">Technology</option>
-                      <option value="Transportation">Transportation</option>
-                      <option value="Utility">Utility</option>
-                      <option value="World Generation">World Generation</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="modEnvironment">Environment</label>
-                    <select id="modEnvironment">
-                      <option value="Client">Client</option>
-                      <option value="Server">Server</option>
-                      <option value="Both">Both</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-row-2">
-                <div class="form-group"><label>Upload Thumbnail (under 700KB)</label><input type="file" id="modThumbFile" accept="image/*" /></div>
-                <div class="form-group"><label>Or Paste Image URL</label><input type="url" id="modThumbUrl" placeholder="https://..." /></div>
-              </div>
-              <button type="submit" class="btn-primary"><i data-lucide="plus-circle"></i><span id="modSubmitText">Publish Mod Live</span></button>
+              <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Social Links Live</span></button>
             </form>
           </div>
+        </section>
 
+        <!-- 3. MODS MANAGER (CLEAN — NO INLINE UPLOAD FORM) -->
+        <section class="tab-section" id="tab-mods">
           <div class="panel-card">
             <div class="panel-header">
               <h3>Published Mods</h3>
@@ -208,55 +149,34 @@
           </div>
         </section>
 
-        <!-- 3. PNGS & COMMUNITY -->
+        <!-- 4. PNGS & COMMUNITY (CLEAN) -->
         <section class="tab-section" id="tab-uploads">
           <div class="panel-card">
-            <div class="panel-header"><h3>Add PNG / Community Post</h3></div>
-            <form id="uploadAdminForm" class="admin-form">
-              <div class="form-row-2">
-                <div class="form-group"><label>Type</label><select id="uploadType"><option value="PNG">Minecraft PNG</option><option value="Community">Community Post</option></select></div>
-                <div class="form-group"><label>Title *</label><input type="text" id="uploadTitle" required /></div>
-              </div>
-              <div class="form-row-2">
-                <div class="form-group"><label>Upload Image (under 700KB)</label><input type="file" id="uploadThumbFile" accept="image/*" /></div>
-                <div class="form-group"><label>Or Image URL</label><input type="url" id="uploadThumbUrl" placeholder="https://..." /></div>
-              </div>
-              <button type="submit" class="btn-primary"><i data-lucide="upload"></i><span>Publish Live</span></button>
-            </form>
-          </div>
-          <div class="panel-card">
             <div class="panel-header">
-              <h3>All Uploads</h3>
-              <select id="filterUploadType"><option value="ALL">All</option><option value="PNG">PNGs</option><option value="Community">Community</option></select>
+              <h3>PNGs & Community Posts</h3>
+              <select id="filterUploadType"><option value="ALL">All</option><option value="PNG">PNGs</option><option value="Community">Community Posts</option></select>
             </div>
             <div class="cards-grid" id="uploadsAdminGrid"></div>
           </div>
         </section>
 
-        <!-- 4. POLLS MANAGER -->
-        <section class="tab-section" id="tab-polls">
+        <!-- 5. PRODUCTS (ABOVE POLLS — CLEAN) -->
+        <section class="tab-section" id="tab-products">
           <div class="panel-card">
-            <div class="panel-header"><h3>Create Poll</h3></div>
-            <form id="pollForm" class="admin-form">
-              <div class="form-row-2">
-                <div class="form-group"><label>Poll Type</label><select id="pollType"><option value="text">Text Poll</option><option value="image">Image Poll</option></select></div>
-                <div class="form-group"><label>Question *</label><input type="text" id="pollQuestion" required /></div>
-              </div>
-              <div class="form-row-2">
-                <div class="form-group"><label>Option 1 *</label><input type="text" id="pollOpt1Text" required /></div>
-                <div class="form-group"><label>Option 2 *</label><input type="text" id="pollOpt2Text" required /></div>
-              </div>
-              <div id="pollImagesWrap" class="hidden form-row-2">
-                <div class="form-group"><label>Option 1 Image</label><input type="file" id="pollOpt1File" accept="image/*" /></div>
-                <div class="form-group"><label>Option 2 Image</label><input type="file" id="pollOpt2File" accept="image/*" /></div>
-              </div>
-              <button type="submit" class="btn-primary"><i data-lucide="bar-chart-2"></i><span>Publish Poll Live</span></button>
-            </form>
+            <div class="panel-header"><h3>Published Products</h3></div>
+            <div class="cards-grid" id="productsAdminGrid"></div>
           </div>
-          <div class="panel-card"><div class="panel-header"><h3>Live Polls</h3></div><div class="cards-grid" id="pollsAdminGrid"></div></div>
         </section>
 
-        <!-- 5. USERS -->
+        <!-- 6. POLLS MANAGER (CLEAN) -->
+        <section class="tab-section" id="tab-polls">
+          <div class="panel-card">
+            <div class="panel-header"><h3>Live Polls</h3></div>
+            <div class="cards-grid" id="pollsAdminGrid"></div>
+          </div>
+        </section>
+
+        <!-- 7. USERS -->
         <section class="tab-section" id="tab-users">
           <div class="panel-card">
             <div class="panel-header"><h3>Registered Users</h3><div class="search-box"><i data-lucide="search"></i><input type="text" id="searchUsers" placeholder="Search users..." /></div></div>
@@ -264,7 +184,7 @@
           </div>
         </section>
 
-        <!-- 6. SITE CONTROL -->
+        <!-- 8. SITE CONTROL -->
         <section class="tab-section" id="tab-sitecontrol">
           <div class="panel-card">
             <div class="panel-header"><h3>Banner & Maintenance</h3></div>
@@ -278,7 +198,7 @@
           </div>
         </section>
 
-        <!-- 7. LOGS -->
+        <!-- 9. LOGS -->
         <section class="tab-section" id="tab-logs">
           <div class="panel-card">
             <div class="panel-header"><h3>Activity Logs</h3><button type="button" class="btn-secondary" id="clearLogsBtn">Clear Logs</button></div>
@@ -286,18 +206,145 @@
           </div>
         </section>
 
-        <!-- 8. SETTINGS -->
+        <!-- 10. SETTINGS (ACCOUNT MANAGER + APPEARANCE) -->
         <section class="tab-section" id="tab-settings">
-          <div class="panel-card">
-            <div class="panel-header"><h3>Admin Profile (Synced)</h3></div>
-            <form id="adminProfileForm" class="admin-form">
-              <div class="form-row-2"><div class="form-group"><label>Display Name</label><input type="text" id="profileDisplayName" required /></div><div class="form-group"><label>Username</label><input type="text" id="profileUsername" required /></div></div>
-              <div class="form-group"><label>Bio</label><textarea id="profileBio" rows="2"></textarea></div>
-              <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Profile</span></button>
-            </form>
+          <div class="settings-layout">
+            <div class="settings-nav">
+              <button class="settings-tab active" data-settings-tab="account"><i data-lucide="user-circle"></i><span>Account</span></button>
+              <button class="settings-tab" data-settings-tab="appearance"><i data-lucide="palette"></i><span>Appearance</span></button>
+            </div>
+            <div class="settings-content">
+              <div class="settings-panel active" id="panel-account">
+                <div class="name-with-badges" style="margin-bottom:6px;">
+                  <h2>Account Manager</h2>
+                  <span class="owner-badges">
+                    <svg class="blue-tick" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" fill="#00c2ff"/><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span class="owner-pill"><i data-lucide="crown"></i> OWNER</span>
+                  </span>
+                </div>
+                <p class="panel-desc">Synced live with MinecraftHangout main website.</p>
+
+                <form id="adminProfileForm" class="admin-form">
+                  <div class="profile-avatar-editor">
+                    <div class="profile-avatar-preview" id="profileAvatarPreview">A</div>
+                    <div>
+                      <label for="profileAvatarFile" class="btn-secondary" style="cursor:pointer;"><i data-lucide="camera"></i><span>Upload Photo</span></label>
+                      <input type="file" id="profileAvatarFile" accept="image/*" class="hidden" />
+                    </div>
+                  </div>
+                  <div class="form-group"><label>Name</label><input type="text" id="profileDisplayName" required /></div>
+                  <div class="form-group"><label>Username</label><input type="text" id="profileUsername" required /></div>
+                  <div class="form-group"><label>Bio</label><textarea id="profileBio" rows="2"></textarea></div>
+                  <div class="form-group"><label>Email (Managed by Firebase — Read Only)</label><input type="email" id="profileEmailReadonly" disabled /></div>
+                  <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Account Changes</span></button>
+                </form>
+              </div>
+
+              <div class="settings-panel" id="panel-appearance">
+                <h2>Appearance</h2>
+                <p class="panel-desc">Switch between Dark and Light mode.</p>
+                <div style="display:flex;gap:10px;">
+                  <button type="button" class="btn-secondary" id="setDarkBtn"><i data-lucide="moon"></i><span>Dark Mode</span></button>
+                  <button type="button" class="btn-secondary" id="setLightBtn"><i data-lucide="sun"></i><span>Light Mode</span></button>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- LOGOUT CONFIRMATION MODAL -->
+  <div class="modal-backdrop" id="adminLogoutModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Confirm Logout</h3><button class="icon-close" data-close-modal="adminLogoutModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-body">
+        <p class="modal-text">Are you sure you want to log out of the Admin Panel?</p>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="adminLogoutModal">Cancel</button><button type="button" class="btn-danger" id="confirmAdminLogoutBtn">Yes, Logout</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD MOD MODAL -->
+  <div class="modal-backdrop" id="modUploadModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="modModalHeading">Upload Mod</h3><button class="icon-close" data-close-modal="modUploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="modForm" class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group"><label>Edition</label><select id="modEdition"><option value="Bedrock">Bedrock</option><option value="Java">Java</option></select></div>
+          <div class="form-group"><label>Title *</label><input type="text" id="modTitle" required /></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label>Modrinth URL</label><input type="url" id="modrinthUrl" placeholder="https://modrinth.com/..." /></div>
+          <div class="form-group"><label>CurseForge URL</label><input type="url" id="curseforgeUrl" placeholder="https://curseforge.com/..." /></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label>Version *</label><input type="text" id="modVersion" placeholder="1.21.4" required /></div>
+          <div class="form-group"><label>Description</label><input type="text" id="modSubtitle" /></div>
+        </div>
+        <div id="javaModFields" class="hidden form-row-3">
+          <div class="form-group"><label>Loader</label><select id="modLoader"><option>Fabric</option><option>Forge</option><option>NeoForge</option><option>Quilt</option></select></div>
+          <div class="form-group"><label>Category</label><select id="modCategory"><option>Optimization</option><option>Adventure</option><option>Decoration</option><option>Utility</option><option>Technology</option><option>Magic</option></select></div>
+          <div class="form-group"><label>Environment</label><select id="modEnvironment"><option>Client</option><option>Server</option><option>Both</option></select></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label>Thumbnail File</label><input type="file" id="modThumbFile" accept="image/*" /></div>
+          <div class="form-group"><label>Or Image URL</label><input type="url" id="modThumbUrl" /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="modUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Live</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- UPLOAD PNG / COMMUNITY MODAL -->
+  <div class="modal-backdrop" id="mediaUploadModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="mediaModalHeading">Upload PNG</h3><button class="icon-close" data-close-modal="mediaUploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="uploadAdminForm" class="modal-body">
+        <input type="hidden" id="uploadType" value="PNG" />
+        <div class="form-group"><label>Title *</label><input type="text" id="uploadTitle" required /></div>
+        <div class="form-group"><label>Image File (under 700KB)</label><input type="file" id="uploadThumbFile" accept="image/*" /></div>
+        <div class="form-group"><label>Or Image URL</label><input type="url" id="uploadThumbUrl" /></div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="mediaUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Live</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- UPLOAD PRODUCT MODAL -->
+  <div class="modal-backdrop" id="productUploadModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Upload Product</h3><button class="icon-close" data-close-modal="productUploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="productForm" class="modal-body">
+        <div class="form-group"><label>Product Title *</label><input type="text" id="prodTitle" required /></div>
+        <div class="form-row-2">
+          <div class="form-group"><label>Price (e.g., ₹499)</label><input type="text" id="prodPrice" /></div>
+          <div class="form-group"><label>Affiliate / Buy URL *</label><input type="url" id="prodUrl" required /></div>
+        </div>
+        <div class="form-group"><label>Image File (under 700KB)</label><input type="file" id="prodThumbFile" accept="image/*" /></div>
+        <div class="form-group"><label>Or Image URL</label><input type="url" id="prodThumbUrl" /></div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="productUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Product</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- UPLOAD POLL MODAL -->
+  <div class="modal-backdrop" id="pollUploadModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Create Poll</h3><button class="icon-close" data-close-modal="pollUploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <form id="pollForm" class="modal-body">
+        <div class="form-group"><label>Poll Type</label><select id="pollType"><option value="text">Text Poll</option><option value="image">Image Poll</option></select></div>
+        <div class="form-group"><label>Question *</label><input type="text" id="pollQuestion" required /></div>
+        <div class="form-row-2">
+          <div class="form-group"><label>Option 1 *</label><input type="text" id="pollOpt1Text" required /></div>
+          <div class="form-group"><label>Option 2 *</label><input type="text" id="pollOpt2Text" required /></div>
+        </div>
+        <div id="pollImagesWrap" class="hidden form-row-2">
+          <div class="form-group"><label>Option 1 Image</label><input type="file" id="pollOpt1File" accept="image/*" /></div>
+          <div class="form-group"><label>Option 2 Image</label><input type="file" id="pollOpt2File" accept="image/*" /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="pollUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Poll</button></div>
+      </form>
     </div>
   </div>
 
