@@ -2,85 +2,120 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Admin Panel — MinecraftHangout</title>
+  <link id="adminFavicon" rel="icon" type="image/png" href="images.jpeg" />
+
+  <!-- ========== GOOGLE FONTS (DEFAULT + BEACONS SOCIAL PREVIEW FONTS) ========== -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="icon" type="image/png" href="images.jpeg" />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;600;700;800&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- ========== ICONS & STYLESHEET ========== -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- LOGIN GATE -->
+  <!-- ========== CUSTOM THEME BACKGROUND PHOTO LAYER (FROM CUSTOMIZE TAB) ========== -->
+  <div id="adminCustomBgLayer" class="custom-bg-layer hidden"></div>
+  <div id="adminCustomBgOverlay" class="custom-bg-overlay hidden"></div>
+
+  <!-- ========== 1. ADMIN LOGIN GATE ========== -->
   <div class="login-gate" id="loginGate">
     <div class="login-card">
       <div class="login-badge"><i data-lucide="shield-check"></i><span>Admin Access Only</span></div>
       <h1>Minecraft<span>Hangout</span></h1>
       <p>Sign in with your authorized admin account.</p>
+
       <form id="adminLoginForm" class="login-form">
-        <div class="input-group"><i data-lucide="mail" class="input-icon"></i><input type="email" id="loginEmail" placeholder="Admin Email" required /></div>
-        <div class="input-group"><i data-lucide="lock" class="input-icon"></i><input type="password" id="loginPassword" placeholder="Password" required /></div>
+        <div class="input-group">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input type="email" id="loginEmail" placeholder="Admin Email" required />
+        </div>
+        <div class="input-group">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input type="password" id="loginPassword" placeholder="Password" required />
+        </div>
         <div class="status-msg hidden" id="loginError"></div>
-        <button type="submit" class="btn-primary full-width"><span>Sign In to Dashboard</span><i data-lucide="arrow-right"></i></button>
+        <button type="submit" class="btn-primary full-width">
+          <span>Sign In to Dashboard</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
       </form>
+
       <a href="https://ogroyalgamer.github.io/MinecraftHangout/" class="back-site-link">← Back to Main Website</a>
     </div>
   </div>
 
-  <!-- ADMIN APP -->
+  <!-- ========== 2. MAIN ADMIN APP SHELL ========== -->
   <div class="admin-app hidden" id="adminApp">
+    <!-- Mobile Sidebar Backdrop -->
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <!-- LEFT SIDEBAR -->
+    <!-- ========== LEFT SIDEBAR MENU ========== -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon"><i data-lucide="shield-alert"></i></div>
-        <div><div class="brand-title">MH <span>Admin</span></div><div class="brand-sub">Control Center</div></div>
+        <div>
+          <div class="brand-title">MH <span>Admin</span></div>
+          <div class="brand-sub">Control Center</div>
+        </div>
       </div>
 
+      <!-- Main Menu -->
       <div class="sidebar-section-label">MAIN MENU</div>
       <nav class="nav-list">
-        <button class="nav-item active" data-tab="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
-        <button class="nav-item" data-tab="sociallinks"><i data-lucide="link"></i><span>Social Links</span><span class="nav-badge" id="badgeSocialLinks">0</span></button>
-        <button class="nav-item" data-tab="mods"><i data-lucide="blocks"></i><span>Mods Manager</span><span class="nav-badge" id="badgeMods">0</span></button>
-        <button class="nav-item" data-tab="pngs"><i data-lucide="layers"></i><span>Minecraft PNGs</span><span class="nav-badge" id="badgePngs">0</span></button>
-        <button class="nav-item" data-tab="community"><i data-lucide="images"></i><span>Community Posts</span><span class="nav-badge" id="badgeCommunity">0</span></button>
-        <button class="nav-item" data-tab="products"><i data-lucide="shopping-bag"></i><span>Products</span><span class="nav-badge" id="badgeProducts">0</span></button>
-        <button class="nav-item" data-tab="polls"><i data-lucide="bar-chart-2"></i><span>Polls Manager</span><span class="nav-badge" id="badgePolls">0</span></button>
-        <button class="nav-item" data-tab="users"><i data-lucide="users"></i><span>Users</span><span class="nav-badge" id="badgeUsers">0</span></button>
+        <button class="nav-item active" data-tab="dashboard" type="button"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
+        <button class="nav-item" data-tab="sociallinks" type="button"><i data-lucide="link"></i><span>Social Links</span><span class="nav-badge" id="badgeSocialLinks">0</span></button>
+        <button class="nav-item" data-tab="mods" type="button"><i data-lucide="blocks"></i><span>Mods Manager</span><span class="nav-badge" id="badgeMods">0</span></button>
+        <button class="nav-item" data-tab="pngs" type="button"><i data-lucide="layers"></i><span>Minecraft PNGs</span><span class="nav-badge" id="badgePngs">0</span></button>
+        <button class="nav-item" data-tab="community" type="button"><i data-lucide="images"></i><span>Community Posts</span><span class="nav-badge" id="badgeCommunity">0</span></button>
+        <button class="nav-item" data-tab="products" type="button"><i data-lucide="shopping-bag"></i><span>Products</span><span class="nav-badge" id="badgeProducts">0</span></button>
+        <button class="nav-item" data-tab="polls" type="button"><i data-lucide="bar-chart-2"></i><span>Polls Manager</span><span class="nav-badge" id="badgePolls">0</span></button>
+        <button class="nav-item" data-tab="users" type="button"><i data-lucide="users"></i><span>Users</span><span class="nav-badge" id="badgeUsers">0</span></button>
       </nav>
 
+      <!-- Controls Menu -->
       <div class="sidebar-section-label">CONTROLS</div>
       <nav class="nav-list">
-        <button class="nav-item" data-tab="sitecontrol"><i data-lucide="sliders"></i><span>Site Control</span></button>
-        <button class="nav-item" data-tab="logs"><i data-lucide="history"></i><span>Activity Logs</span></button>
-        <button class="nav-item" data-tab="settings"><i data-lucide="settings"></i><span>Settings</span></button>
-        <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" rel="noopener" class="nav-item"><i data-lucide="external-link"></i><span>View Live Site</span></a>
+        <button class="nav-item" data-tab="customize" type="button"><i data-lucide="paintbrush"></i><span>Customize</span></button>
+        <button class="nav-item" data-tab="sitecontrol" type="button"><i data-lucide="sliders"></i><span>Site Control</span></button>
+        <button class="nav-item" data-tab="logs" type="button"><i data-lucide="history"></i><span>Activity Logs</span></button>
+        <button class="nav-item" data-tab="settings" type="button"><i data-lucide="settings"></i><span>Settings</span></button>
+        <a href="https://ogroyalgamer.github.io/MinecraftHangout/" target="_blank" rel="noopener noreferrer" class="nav-item">
+          <i data-lucide="external-link"></i>
+          <span>View Live Site</span>
+        </a>
       </nav>
     </aside>
 
+    <!-- ========== WORKSPACE AREA ========== -->
     <div class="workspace">
-      <!-- TOPBAR -->
+      <!-- TOP NAVBAR -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn mobile-only" id="menuToggleBtn" aria-label="Menu"><i data-lucide="menu"></i></button>
+          <button class="icon-btn mobile-only" id="menuToggleBtn" type="button" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
           <h2 class="page-title" id="topbarTitle">Dashboard</h2>
         </div>
 
         <div class="topbar-right">
-          <div class="live-pill"><span class="live-dot"></span><span>Live</span><span class="live-clock" id="liveClock">--:--</span></div>
+          <div class="live-pill">
+            <span class="live-dot"></span>
+            <span>Live</span>
+            <span class="live-clock" id="liveClock">--:--</span>
+          </div>
 
+          <!-- Profile Dropdown (Circular Avatar) -->
           <div class="dropdown" id="adminProfileDropdown">
-            <button class="profile-btn" id="adminProfileMenuBtn" type="button" title="Profile">R</button>
+            <button class="profile-btn" id="adminProfileMenuBtn" type="button" title="Profile" aria-label="Profile">R</button>
             <div class="dropdown-menu">
-              <button class="dropdown-item" id="adminOpenProfileBtn"><i data-lucide="user-circle"></i><span>Profile</span></button>
+              <button class="dropdown-item" id="adminOpenProfileBtn" type="button"><i data-lucide="user-circle"></i><span>Profile</span></button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item danger" id="adminOpenLogoutBtn"><i data-lucide="log-out"></i><span>Logout</span></button>
+              <button class="dropdown-item danger" id="adminOpenLogoutBtn" type="button"><i data-lucide="log-out"></i><span>Logout</span></button>
             </div>
           </div>
 
-          <!-- UPLOAD DROPDOWN -->
+          <!-- Upload Dropdown (Social Links at the bottom) -->
           <div class="dropdown" id="adminUploadDropdown">
             <button class="btn-upload" id="adminUploadMenuBtn" type="button">
               <i data-lucide="upload"></i>
@@ -88,37 +123,189 @@
               <i data-lucide="chevron-down" class="chevron"></i>
             </button>
             <div class="dropdown-menu">
-              <button class="dropdown-item" data-open-upload="png"><i data-lucide="image"></i><span>PNGs</span></button>
-              <button class="dropdown-item" data-open-upload="mod"><i data-lucide="blocks"></i><span>Mods</span></button>
-              <button class="dropdown-item" data-open-upload="product"><i data-lucide="shopping-bag"></i><span>Products</span></button>
-              <button class="dropdown-item" data-open-upload="poll"><i data-lucide="bar-chart-2"></i><span>Polls</span></button>
-              <button class="dropdown-item" data-open-upload="community"><i data-lucide="camera"></i><span>Community Post</span></button>
+              <button class="dropdown-item" data-open-upload="png" type="button"><i data-lucide="image"></i><span>PNGs</span></button>
+              <button class="dropdown-item" data-open-upload="mod" type="button"><i data-lucide="blocks"></i><span>Mods</span></button>
+              <button class="dropdown-item" data-open-upload="product" type="button"><i data-lucide="shopping-bag"></i><span>Products</span></button>
+              <button class="dropdown-item" data-open-upload="poll" type="button"><i data-lucide="bar-chart-2"></i><span>Polls</span></button>
+              <button class="dropdown-item" data-open-upload="community" type="button"><i data-lucide="camera"></i><span>Community Post</span></button>
               <div class="dropdown-divider"></div>
-              <button class="dropdown-item" data-open-upload="sociallinks"><i data-lucide="link"></i><span>Social Links</span></button>
+              <button class="dropdown-item" data-open-upload="sociallinks" type="button"><i data-lucide="link"></i><span>Social Links</span></button>
             </div>
           </div>
         </div>
       </header>
 
+      <!-- ========== MAIN CONTENT TABS ========== -->
       <main class="content">
-        <!-- 1. DASHBOARD -->
+
+        <!-- ========== TAB 1: DASHBOARD (3-COL MOBILE CARDS + TRAFFIC CHART + RECENT ACTIVITY) ========== -->
         <section class="tab-section active" id="tab-dashboard">
-          <div class="stats-grid">
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Total Mods</span><div class="stat-icon cyan"><i data-lucide="blocks"></i></div></div><div class="stat-value" id="statMods">0</div><div class="stat-foot" id="statViewsLikes">0 views · 0 likes</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Minecraft PNGs</span><div class="stat-icon green"><i data-lucide="layers"></i></div></div><div class="stat-value" id="statPngs">0</div><div class="stat-foot" id="statCommFoot">0 community posts</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Social Link Clicks</span><div class="stat-icon purple"><i data-lucide="mouse-pointer-click"></i></div></div><div class="stat-value" id="statSocialClicks">0</div><div class="stat-foot" id="statSocialViewsFoot">0 page views</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Users</span><div class="stat-icon orange"><i data-lucide="users"></i></div></div><div class="stat-value" id="statUsers">0</div><div class="stat-foot" id="statBannedUsers">0 banned</div></div>
+          <!-- Dashboard Greeting -->
+          <div class="dash-header">
+            <div>
+              <h1 class="dash-title">Dashboard</h1>
+              <p class="dash-subtitle">Welcome back, Admin! Here's what's happening with your website.</p>
+            </div>
           </div>
+
+          <!-- Overview Bar + Date Range Dropdown -->
+          <div class="dash-overview-bar">
+            <span class="dash-overview-label" id="dashMonthLabel">Overview</span>
+            <div class="dash-range-wrap">
+              <i data-lucide="calendar" class="dash-range-icon"></i>
+              <select id="dashDateRangeSelect" class="range-select dash-range-select" aria-label="Dashboard Date Range">
+                <option value="7">Last 7 days</option>
+                <option value="14">Last 14 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="365">Last 365 days</option>
+                <option value="lifetime">Lifetime</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 9 Stats Cards (3 per row on Mobile, balanced grid on PC) -->
+          <div class="dash-stats-grid">
+            <!-- Row 1: Visitors, Users, Downloads -->
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Visitors</span>
+                <div class="stat-icon cyan"><i data-lucide="users-round"></i></div>
+              </div>
+              <div class="stat-value" id="dashVisitors">0</div>
+              <div class="stat-trend" id="dashVisitorsSub">— in range</div>
+            </div>
+
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Users</span>
+                <div class="stat-icon green"><i data-lucide="user-check"></i></div>
+              </div>
+              <div class="stat-value" id="dashUsers">0</div>
+              <div class="stat-trend" id="dashUsersSub">0 banned</div>
+            </div>
+
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Downloads</span>
+                <div class="stat-icon purple"><i data-lucide="download"></i></div>
+              </div>
+              <div class="stat-value" id="dashDownloads">0</div>
+              <div class="stat-trend" id="dashDownloadsSub">Mods & PNGs</div>
+            </div>
+
+            <!-- Row 2: Posts, Total PNGs, Total Mods -->
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Posts</span>
+                <div class="stat-icon orange"><i data-lucide="images"></i></div>
+              </div>
+              <div class="stat-value" id="dashPosts">0</div>
+              <div class="stat-trend" id="dashPostsSub">Community</div>
+            </div>
+
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Total PNGs</span>
+                <div class="stat-icon green"><i data-lucide="layers"></i></div>
+              </div>
+              <div class="stat-value" id="dashPngs">0</div>
+              <div class="stat-trend" id="dashPngsSub">Published</div>
+            </div>
+
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Total Mods</span>
+                <div class="stat-icon cyan"><i data-lucide="blocks"></i></div>
+              </div>
+              <div class="stat-value" id="dashMods">0</div>
+              <div class="stat-trend" id="dashModsSub">0 views</div>
+            </div>
+
+            <!-- Row 3: Product Clicks, Link Clicks, Top Country -->
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Product Clicks</span>
+                <div class="stat-icon orange"><i data-lucide="shopping-bag"></i></div>
+              </div>
+              <div class="stat-value" id="dashProductClicks">0</div>
+              <div class="stat-trend" id="dashProductClicksSub">Affiliate Buy</div>
+            </div>
+
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Link Clicks</span>
+                <div class="stat-icon purple"><i data-lucide="mouse-pointer-click"></i></div>
+              </div>
+              <div class="stat-value" id="dashSocialClicks">0</div>
+              <div class="stat-trend" id="dashSocialClicksSub">Social Links</div>
+            </div>
+
+            <div class="stat-card dash-kpi-card">
+              <div class="stat-top">
+                <span class="stat-label">Top Country</span>
+                <div class="stat-icon cyan"><i data-lucide="globe"></i></div>
+              </div>
+              <div class="stat-value dash-value-text" id="dashTopCountry">—</div>
+              <div class="stat-trend" id="dashTopCountrySub">Traffic</div>
+            </div>
+          </div>
+
+          <!-- Website Traffic Area / Line Chart Card -->
+          <div class="panel-card dash-traffic-card">
+            <div class="dash-traffic-head">
+              <div>
+                <h3 class="dash-card-title">Website Traffic</h3>
+                <div class="dash-traffic-value" id="dashTrafficValue">0</div>
+              </div>
+              <span class="muted-text">Visitors</span>
+            </div>
+            <div class="chart-wrap" id="dashTrafficChartBox"></div>
+            <div class="dash-chart-axis">
+              <span id="dashTrafficStartDate">—</span>
+              <span id="dashTrafficMidDate">—</span>
+              <span id="dashTrafficEndDate">—</span>
+            </div>
+          </div>
+
+          <!-- 2-Column Highlight Cards (Top Countries + Link Clicks) -->
+          <div class="dash-split-grid">
+            <div class="panel-card dash-highlight-card">
+              <div class="stat-icon cyan" style="margin-bottom:10px;"><i data-lucide="globe"></i></div>
+              <h3 class="dash-card-title">Top Countries</h3>
+              <div class="dash-big-val" id="dashTopCountryBig">—</div>
+              <div class="geo-bars-list" id="dashTopCountriesList" style="margin-top:10px;"></div>
+            </div>
+
+            <div class="panel-card dash-highlight-card">
+              <div class="stat-icon purple" style="margin-bottom:10px;"><i data-lucide="mouse-pointer-click"></i></div>
+              <h3 class="dash-card-title">Link Clicks</h3>
+              <div class="dash-big-val" id="dashLinkClicksBig">0</div>
+              <p class="muted-text" id="dashLinkClicksSub" style="margin-top:6px;">Bio links + affiliate product clicks</p>
+            </div>
+          </div>
+
+          <!-- Recent Activity Feed -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Recent Activity</h3>
+              <button type="button" class="btn-icon-sm" id="dashViewAllLogsBtn">View All</button>
+            </div>
+            <div class="dash-activity-list" id="dashRecentActivityList">
+              <p class="muted-text" style="padding:10px 0;">No recent activity yet.</p>
+            </div>
+          </div>
+
+          <!-- Quick Actions & JSON Backup -->
           <div class="panel-card">
             <div class="panel-header"><h3>Quick Actions & Backup</h3></div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <button class="btn-primary" id="dashOpenSocialModalBtn"><i data-lucide="plus-circle"></i><span>Manage / Upload Social Links</span></button>
-              <button class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Export Full JSON Backup</span></button>
+            <div class="quick-actions-row">
+              <button type="button" class="btn-primary" id="dashOpenSocialModalBtn"><i data-lucide="plus-circle"></i><span>Manage / Upload Social Links</span></button>
+              <button type="button" class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Export Full JSON Backup</span></button>
             </div>
           </div>
         </section>
 
-        <!-- 2. SOCIAL LINKS -->
+        <!-- ========== TAB 2: SOCIAL LINKS (2 SUB-TABS: PREVIEW & ANALYTICS) ========== -->
         <section class="tab-section" id="tab-sociallinks">
           <div class="sl-admin-topbar">
             <div class="sl-subtabs">
@@ -128,29 +315,34 @@
             <button type="button" class="btn-secondary" id="openQrModalBtn"><i data-lucide="qr-code"></i><span>QR Code</span></button>
           </div>
 
-          <!-- OPTION 1: LINKS LIST + LIVE MOBILE PREVIEW -->
+          <!-- Sub-tab 1: Links List + Live Mobile Preview (Beacons.ai style) -->
           <div class="sl-subpanel active" id="sl-sub-links">
             <div class="sl-studio-grid">
               <div class="panel-card" style="margin-bottom:0;">
                 <div class="panel-header">
                   <div>
                     <h3>Active Bio Links</h3>
-                    <span class="muted-text">Use Upload → Social Links to add new links, edit profile, or send emails.</span>
+                    <span class="muted-text">Use Upload → Social Links to add links, edit layout, or send emails.</span>
                   </div>
                 </div>
                 <div class="sl-admin-list" id="slAdminLinksList"></div>
               </div>
 
+              <!-- Live Mobile Preview Phone -->
               <div class="sl-preview-phone">
                 <div class="sl-phone-notch">Live Mobile Preview</div>
-                <div class="sl-phone-screen">
-                  <div class="sl-prev-profile">
-                    <div class="sl-prev-avatar" id="prevAvatar">R</div>
-                    <div class="sl-prev-name-row">
-                      <strong id="prevName">Rehan</strong>
-                      <span id="prevBadge" class="owner-pill" style="font-size:0.6rem;padding:2px 6px;">OWNER</span>
+                <div class="sl-phone-screen" id="prevPhoneScreen">
+                  <div class="sl-prev-profile align-center" id="prevProfileCard">
+                    <div class="sl-prev-top">
+                      <div class="sl-prev-avatar" id="prevAvatar">R</div>
+                      <div class="sl-prev-meta">
+                        <div class="sl-prev-name-row">
+                          <strong id="prevName">Rehan</strong>
+                          <span id="prevBadge" class="owner-pill" style="font-size:0.58rem;padding:2px 6px;">OWNER</span>
+                        </div>
+                        <p id="prevBio">Bio preview...</p>
+                      </div>
                     </div>
-                    <p id="prevBio">Bio preview...</p>
                     <div class="sl-prev-icons" id="prevIconsRow"></div>
                   </div>
                   <div class="sl-prev-links" id="prevLinksList"></div>
@@ -163,14 +355,15 @@
             </div>
           </div>
 
-          <!-- OPTION 2: ANALYTICS + NEWSLETTER TOGGLE & SUBSCRIBERS -->
+          <!-- Sub-tab 2: Analytics + Newsletter Toggle & Subscribers -->
           <div class="sl-subpanel" id="sl-sub-analytics">
             <div class="panel-card">
               <div class="panel-header">
                 <h3>Social Links Analytics</h3>
-                <select id="slDateRangeSelect" class="range-select">
+                <select id="slDateRangeSelect" class="range-select" aria-label="Social Links Date Range">
                   <option value="7">Last 7 days</option>
-                  <option value="28" selected>Last 28 days</option>
+                  <option value="14">Last 14 days</option>
+                  <option value="30" selected>Last 30 days</option>
                   <option value="90">Last 90 days</option>
                   <option value="365">Last 365 days</option>
                   <option value="lifetime">Lifetime</option>
@@ -216,6 +409,7 @@
               </div>
             </div>
 
+            <!-- Newsletter Enable Toggle -->
             <div class="panel-card">
               <div class="setting-row" style="border-top:none;padding-top:0;">
                 <div>
@@ -226,6 +420,7 @@
               </div>
             </div>
 
+            <!-- Subscribers List & CSV Export -->
             <div class="panel-card">
               <div class="panel-header">
                 <h3>Subscribers (<span id="slTotalSubsLabel">0</span>)</h3>
@@ -244,13 +439,17 @@
           </div>
         </section>
 
-        <!-- 3. MODS MANAGER -->
+        <!-- ========== TAB 3: MODS MANAGER ========== -->
         <section class="tab-section" id="tab-mods">
           <div class="panel-card">
             <div class="panel-header">
               <h3>Published Mods</h3>
               <div class="filter-bar">
-                <select id="filterModEdition"><option value="ALL">All Editions</option><option value="Bedrock">Bedrock</option><option value="Java">Java</option></select>
+                <select id="filterModEdition" aria-label="Filter edition">
+                  <option value="ALL">All Editions</option>
+                  <option value="Bedrock">Bedrock</option>
+                  <option value="Java">Java</option>
+                </select>
                 <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchMods" placeholder="Search mods..." /></div>
               </div>
             </div>
@@ -258,7 +457,7 @@
           </div>
         </section>
 
-        <!-- 4. MINECRAFT PNGS -->
+        <!-- ========== TAB 4: MINECRAFT PNGS (SEPARATE SECTION) ========== -->
         <section class="tab-section" id="tab-pngs">
           <div class="panel-card">
             <div class="panel-header">
@@ -269,7 +468,7 @@
           </div>
         </section>
 
-        <!-- 5. COMMUNITY POSTS -->
+        <!-- ========== TAB 5: COMMUNITY POSTS (SEPARATE SECTION) ========== -->
         <section class="tab-section" id="tab-community">
           <div class="panel-card">
             <div class="panel-header">
@@ -280,15 +479,18 @@
           </div>
         </section>
 
-        <!-- 6. PRODUCTS -->
+        <!-- ========== TAB 6: PRODUCTS MANAGER ========== -->
         <section class="tab-section" id="tab-products">
           <div class="panel-card">
-            <div class="panel-header"><h3>Published Products</h3></div>
+            <div class="panel-header">
+              <h3>Published Products</h3>
+              <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchProductsAdmin" placeholder="Search products..." /></div>
+            </div>
             <div class="cards-grid" id="productsAdminGrid"></div>
           </div>
         </section>
 
-        <!-- 7. POLLS MANAGER -->
+        <!-- ========== TAB 7: POLLS MANAGER ========== -->
         <section class="tab-section" id="tab-polls">
           <div class="panel-card">
             <div class="panel-header"><h3>Live Polls</h3></div>
@@ -296,49 +498,230 @@
           </div>
         </section>
 
-        <!-- 8. USERS -->
+        <!-- ========== TAB 8: USERS MANAGER ========== -->
         <section class="tab-section" id="tab-users">
           <div class="panel-card">
-            <div class="panel-header"><h3>Registered Users</h3><div class="search-box"><i data-lucide="search"></i><input type="text" id="searchUsers" placeholder="Search users..." /></div></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>User</th><th>Username</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody id="usersTableBody"></tbody></table></div>
+            <div class="panel-header">
+              <h3>Registered Users</h3>
+              <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchUsers" placeholder="Search users..." /></div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table mobile-safe-table">
+                <thead><tr><th>User</th><th>Username</th><th>Email</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- 9. SITE CONTROL -->
+        <!-- ========== TAB 9: CUSTOMIZE (TAB ICON, TAB NAME, BG PHOTO & COLORS) ========== -->
+        <section class="tab-section" id="tab-customize">
+          <form id="customizeForm" class="admin-form">
+            <!-- Browser Tab Identity -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Browser Tab Identity</h3>
+                <span class="muted-text">Updates browser tab title & icon live</span>
+              </div>
+
+              <div class="form-group">
+                <label for="custTabTitle">Website Tab Title</label>
+                <input type="text" id="custTabTitle" placeholder="MinecraftHangout" />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label>Upload Tab Icon / Favicon (under 300KB)</label>
+                  <div class="custom-file-wrap">
+                    <label for="custFaviconFile" class="custom-file-btn"><i data-lucide="image"></i><span>Choose Icon</span></label>
+                    <span class="custom-file-name" id="custFaviconFileName">Default icon</span>
+                    <input type="file" id="custFaviconFile" accept="image/*" class="hidden" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="custFaviconUrl">Or Paste Icon URL (HTTPS)</label>
+                  <input type="url" id="custFaviconUrl" placeholder="https://.../favicon.png" />
+                </div>
+              </div>
+
+              <div class="cust-preview-row">
+                <div class="cust-tab-preview">
+                  <img id="custFaviconPreview" src="images.jpeg" alt="Favicon" />
+                  <span id="custTabTitlePreview">MinecraftHangout</span>
+                </div>
+                <button type="button" class="btn-icon-sm" id="custClearFaviconBtn">Reset Icon</button>
+              </div>
+            </div>
+
+            <!-- Background Theme Photo -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Theme Background Photo</h3>
+                <span class="muted-text">Applies to Website & Admin Panel</span>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label>Upload Background Photo (under 700KB)</label>
+                  <div class="custom-file-wrap">
+                    <label for="custBgFile" class="custom-file-btn"><i data-lucide="image-plus"></i><span>Choose Photo</span></label>
+                    <span class="custom-file-name" id="custBgFileName">No background photo</span>
+                    <input type="file" id="custBgFile" accept="image/*" class="hidden" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="custBgUrl">Or Paste Background Photo URL</label>
+                  <input type="url" id="custBgUrl" placeholder="https://.../wallpaper.jpg" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="custBgOverlay">Background Darkness Overlay: <strong id="custBgOverlayVal">72%</strong></label>
+                <input type="range" id="custBgOverlay" min="0" max="0.95" step="0.05" value="0.72" class="theme-range" />
+              </div>
+
+              <div class="cust-preview-row">
+                <div class="cust-bg-preview" id="custBgPreview"><span class="muted-text">No background image set</span></div>
+                <button type="button" class="btn-icon-sm danger" id="custClearBgBtn">Remove Photo</button>
+              </div>
+            </div>
+
+            <!-- Theme Colours -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Theme Colours</h3>
+                <span class="muted-text">Customize buttons, headings, text & cards</span>
+              </div>
+
+              <div class="color-picker-grid">
+                <div class="color-field">
+                  <label for="custAccentColor">Accent / Button Color</label>
+                  <div class="color-input-box">
+                    <input type="color" id="custAccentColor" value="#00c2ff" />
+                    <input type="text" id="custAccentColorHex" value="#00c2ff" maxlength="7" aria-label="Accent hex" />
+                  </div>
+                </div>
+
+                <div class="color-field">
+                  <label for="custButtonTextColor">Button Text Color</label>
+                  <div class="color-input-box">
+                    <input type="color" id="custButtonTextColor" value="#07131a" />
+                    <input type="text" id="custButtonTextColorHex" value="#07131a" maxlength="7" aria-label="Button text hex" />
+                  </div>
+                </div>
+
+                <div class="color-field">
+                  <label for="custHeadingColor">Headings Color</label>
+                  <div class="color-input-box">
+                    <input type="color" id="custHeadingColor" value="#f1f5f9" />
+                    <input type="text" id="custHeadingColorHex" value="#f1f5f9" maxlength="7" aria-label="Heading hex" />
+                  </div>
+                </div>
+
+                <div class="color-field">
+                  <label for="custTextColor">Paragraphs / Main Text</label>
+                  <div class="color-input-box">
+                    <input type="color" id="custTextColor" value="#f1f5f9" />
+                    <input type="text" id="custTextColorHex" value="#f1f5f9" maxlength="7" aria-label="Main text hex" />
+                  </div>
+                </div>
+
+                <div class="color-field">
+                  <label for="custMutedTextColor">Muted / Subtext Color</label>
+                  <div class="color-input-box">
+                    <input type="color" id="custMutedTextColor" value="#94a3b8" />
+                    <input type="text" id="custMutedTextColorHex" value="#94a3b8" maxlength="7" aria-label="Muted text hex" />
+                  </div>
+                </div>
+
+                <div class="color-field">
+                  <label for="custCardColor">Card / Surface Color</label>
+                  <div class="color-input-box">
+                    <input type="color" id="custCardColor" value="#1c1f26" />
+                    <input type="text" id="custCardColorHex" value="#1c1f26" maxlength="7" aria-label="Card hex" />
+                  </div>
+                </div>
+
+                <div class="color-field">
+                  <label for="custBodyBgColor">Page Background Color</label>
+                  <div class="color-input-box">
+                    <input type="color" id="custBodyBgColor" value="#14161a" />
+                    <input type="text" id="custBodyBgColorHex" value="#14161a" maxlength="7" aria-label="Background hex" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-row" style="margin:16px 0;">
+                <div>
+                  <h4>Apply Theme to Admin Panel Too</h4>
+                  <span class="muted-text">Mirror your custom colors & background inside this Admin Panel</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="custApplyToAdmin" checked /><span class="slider"></span></label>
+              </div>
+
+              <div class="quick-actions-row" style="justify-content:flex-end;">
+                <button type="button" class="btn-secondary" id="custResetBtn"><i data-lucide="rotate-ccw"></i><span>Reset to Default</span></button>
+                <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Customize Live</span></button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ========== TAB 10: SITE CONTROL ========== -->
         <section class="tab-section" id="tab-sitecontrol">
           <div class="panel-card">
             <div class="panel-header"><h3>Banner & Maintenance</h3></div>
             <form id="siteControlForm" class="admin-form">
-              <div class="setting-row" style="border-top:none;padding-top:0;margin-bottom:14px;"><div><h4>Enable Announcement Banner</h4></div><label class="switch"><input type="checkbox" id="bannerEnabledToggle" /><span class="slider"></span></label></div>
-              <div class="form-row-2"><div class="form-group"><label>Banner Message</label><input type="text" id="bannerText" /></div><div class="form-group"><label>Optional Link</label><input type="url" id="bannerLink" /></div></div>
-              <div class="setting-row" style="margin:14px 0;"><div><h4>Maintenance Mode</h4></div><label class="switch"><input type="checkbox" id="maintenanceToggle" /><span class="slider"></span></label></div>
+              <div class="setting-row" style="border-top:none;padding-top:0;margin-bottom:14px;">
+                <div><h4>Enable Announcement Banner</h4></div>
+                <label class="switch"><input type="checkbox" id="bannerEnabledToggle" /><span class="slider"></span></label>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group"><label>Banner Message</label><input type="text" id="bannerText" /></div>
+                <div class="form-group"><label>Optional Link</label><input type="url" id="bannerLink" /></div>
+              </div>
+              <div class="setting-row" style="margin:14px 0;">
+                <div><h4>Maintenance Mode</h4></div>
+                <label class="switch"><input type="checkbox" id="maintenanceToggle" /><span class="slider"></span></label>
+              </div>
               <div class="form-group"><label>Maintenance Message</label><input type="text" id="maintenanceMsg" /></div>
               <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Site Controls</span></button>
             </form>
           </div>
         </section>
 
-        <!-- 10. LOGS -->
+        <!-- ========== TAB 11: ACTIVITY LOGS ========== -->
         <section class="tab-section" id="tab-logs">
           <div class="panel-card">
-            <div class="panel-header"><h3>Activity Logs</h3><button type="button" class="btn-secondary" id="clearLogsBtn">Clear Logs</button></div>
-            <div class="table-wrap"><table class="data-table"><thead><tr><th>Action</th><th>Details</th><th>Admin</th><th>Time</th></tr></thead><tbody id="logsTableBody"></tbody></table></div>
+            <div class="panel-header">
+              <h3>Activity Logs</h3>
+              <button type="button" class="btn-secondary" id="clearLogsBtn">Clear Logs</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table mobile-safe-table">
+                <thead><tr><th>Action</th><th>Details</th><th>Admin</th><th>Time</th></tr></thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <!-- 11. SETTINGS -->
+        <!-- ========== TAB 12: SETTINGS ========== -->
         <section class="tab-section" id="tab-settings">
           <div class="settings-layout">
             <div class="settings-nav">
-              <button class="settings-tab active" data-settings-tab="account"><i data-lucide="user-circle"></i><span>Account</span></button>
-              <button class="settings-tab" data-settings-tab="appearance"><i data-lucide="palette"></i><span>Appearance</span></button>
+              <button class="settings-tab active" data-settings-tab="account" type="button"><i data-lucide="user-circle"></i><span>Account</span></button>
+              <button class="settings-tab" data-settings-tab="appearance" type="button"><i data-lucide="palette"></i><span>Appearance</span></button>
+              <button class="settings-tab" data-settings-tab="browsertab" type="button"><i data-lucide="globe"></i><span>Browser Tab</span></button>
             </div>
+
             <div class="settings-content">
+              <!-- Account Manager (Circular Avatar + Cropper) -->
               <div class="settings-panel active" id="panel-account">
                 <div class="name-with-badges" style="margin-bottom:6px;">
                   <h2>Account Manager</h2>
                   <span class="owner-badges">
-                    <svg class="blue-tick" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" fill="#00c2ff"/><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="blue-tick" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" fill="#00c2ff" /><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     <span class="owner-pill"><i data-lucide="crown"></i> OWNER</span>
                   </span>
                 </div>
@@ -348,7 +731,8 @@
                   <div class="profile-avatar-editor">
                     <div class="profile-avatar-preview" id="profileAvatarPreview">R</div>
                     <div>
-                      <label for="profileAvatarFile" class="custom-file-btn"><i data-lucide="camera"></i><span>Upload Photo</span></label>
+                      <label for="profileAvatarFile" class="custom-file-btn"><i data-lucide="camera"></i><span>Upload & Crop Photo</span></label>
+                      <span class="muted-text" id="profileAvatarFileName" style="display:block;margin-top:6px;">Circular crop opens automatically</span>
                       <input type="file" id="profileAvatarFile" accept="image/*" class="hidden" />
                     </div>
                   </div>
@@ -360,45 +744,54 @@
                 </form>
               </div>
 
+              <!-- Appearance -->
               <div class="settings-panel" id="panel-appearance">
                 <h2>Appearance</h2>
                 <p class="panel-desc">Switch between Dark and Light mode.</p>
-                <div style="display:flex;gap:10px;">
+                <div class="quick-actions-row">
                   <button type="button" class="btn-secondary" id="setDarkBtn"><i data-lucide="moon"></i><span>Dark Mode</span></button>
                   <button type="button" class="btn-secondary" id="setLightBtn"><i data-lucide="sun"></i><span>Light Mode</span></button>
                 </div>
               </div>
+
+              <!-- Browser Tab Shortcut -->
+              <div class="settings-panel" id="panel-browsertab">
+                <h2>Browser Tab Icon & Name</h2>
+                <p class="panel-desc">Edit your website & admin panel tab title, favicon icon, background photo, and custom colours inside the Customize menu.</p>
+                <button type="button" class="btn-primary" id="jumpToCustomizeBtn"><i data-lucide="paintbrush"></i><span>Open Customize</span></button>
+              </div>
             </div>
           </div>
         </section>
+
       </main>
     </div>
   </div>
 
-  <!-- SOCIAL LINKS STUDIO MODAL -->
+  <!-- ========== MODAL 1: SOCIAL LINKS STUDIO (UPLOAD -> SOCIAL LINKS) ========== -->
   <div class="modal-backdrop" id="socialLinksStudioModal">
     <div class="modal modal-lg">
       <div class="modal-header">
         <h3>Social Links Manager</h3>
-        <button class="icon-close" data-close-modal="socialLinksStudioModal" type="button"><i data-lucide="x"></i></button>
+        <button class="icon-close" data-close-modal="socialLinksStudioModal" type="button" aria-label="Close"><i data-lucide="x"></i></button>
       </div>
       <div class="modal-body">
         <div class="modal-tabs-row">
           <button type="button" class="modal-tab-btn active" data-sl-modal-tab="addlink">Add / Edit Link</button>
-          <button type="button" class="modal-tab-btn" data-sl-modal-tab="profileicons">Profile & Badges</button>
+          <button type="button" class="modal-tab-btn" data-sl-modal-tab="profileicons">Profile, Layout & Badges</button>
           <button type="button" class="modal-tab-btn" data-sl-modal-tab="sendemail">Send Newsletter</button>
         </div>
 
-        <!-- TAB 1: ADD / EDIT SOCIAL LINK -->
+        <!-- Modal Tab A: Add / Edit Link -->
         <div class="sl-modal-pane active" id="sl-modal-pane-addlink">
           <form id="socialLinkForm">
             <div class="form-group"><label>Link Title *</label><input type="text" id="slLinkTitleInput" placeholder="e.g., Subscribe on YouTube" required /></div>
             <div class="form-group"><label>Destination URL (https://... or #mods, #pngs) *</label><input type="text" id="slLinkUrlInput" placeholder="https://youtube.com/@..." required /></div>
             <div class="form-group"><label>Short Description (optional)</label><input type="text" id="slLinkDescInput" placeholder="Daily Minecraft videos & shorts" /></div>
 
-            <div class="form-row-2">
+            <div class="form-row-3">
               <div class="form-group">
-                <label>Built-in Platform Icon</label>
+                <label>Platform Icon</label>
                 <select id="slLinkIconInput">
                   <option value="link">Default Link</option>
                   <option value="youtube">YouTube</option>
@@ -415,9 +808,18 @@
                 </select>
               </div>
               <div class="form-group">
+                <label>Link Text Align</label>
+                <select id="slLinkTextAlignInput">
+                  <option value="">Use Default</option>
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+              <div class="form-group">
                 <label>Visibility</label>
                 <select id="slLinkVisibleInput">
-                  <option value="true">Visible (Public)</option>
+                  <option value="true">Visible</option>
                   <option value="false">Hidden</option>
                 </select>
               </div>
@@ -433,7 +835,7 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Or Paste Icon Image URL (Optional)</label>
+                <label>Or Paste Icon Image URL</label>
                 <input type="url" id="slLinkCustomIconUrl" placeholder="https://.../icon.png" />
               </div>
             </div>
@@ -443,20 +845,22 @@
               <div class="form-group"><label>End Date (Optional)</label><input type="date" id="slLinkEndInput" /></div>
             </div>
 
-            <div class="modal-footer">
+            <div class="modal-footer modal-footer-split">
               <button type="button" class="btn-secondary" data-close-modal="socialLinksStudioModal">Cancel</button>
-              <button type="button" class="btn-secondary" id="slResetLinkFormBtn">Reset</button>
-              <button type="submit" class="btn-primary" id="slSaveLinkBtn">Save Link Live</button>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn-secondary" id="slResetLinkFormBtn">Reset</button>
+                <button type="submit" class="btn-primary" id="slSaveLinkBtn">Save Link Live</button>
+              </div>
             </div>
           </form>
         </div>
 
-        <!-- TAB 2: PROFILE, VERIFIED/OWNER BADGES & SOCIAL ICONS -->
+        <!-- Modal Tab B: Profile, Beacons.ai Layout & Font, Badges & Icons -->
         <div class="sl-modal-pane" id="sl-modal-pane-profileicons">
           <form id="slProfileForm">
             <div class="form-row-2">
               <div class="form-group">
-                <label>Upload Profile Photo</label>
+                <label>Upload Profile Photo (opens cropper)</label>
                 <div class="custom-file-wrap">
                   <label for="slAvatarFile" class="custom-file-btn"><i data-lucide="camera"></i><span>Choose Photo</span></label>
                   <span class="custom-file-name" id="slAvatarFileName">No photo chosen</span>
@@ -468,7 +872,39 @@
 
             <div class="form-row-2">
               <div class="form-group"><label>Display Name *</label><input type="text" id="slNameInput" required /></div>
-              <div class="form-group"><label>Short Bio</label><input type="text" id="slBioInput" /></div>
+              <div class="form-group"><label>Short Bio</label><input type="text" id="slBioInput" placeholder="Creator bio..." /></div>
+            </div>
+
+            <!-- Beacons.ai Layout & Typography Options -->
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>Photo & Bio Position</label>
+                <select id="slProfileAlignInput">
+                  <option value="center">Center (Stacked)</option>
+                  <option value="left">Left (Bio on Right)</option>
+                  <option value="right">Right (Bio on Left)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Default Link Text Align</label>
+                <select id="slLinksTextAlignInput">
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Social Links Font</label>
+                <select id="slFontFamilyInput">
+                  <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                  <option value="Inter">Inter</option>
+                  <option value="Outfit">Outfit</option>
+                  <option value="Poppins">Poppins</option>
+                  <option value="Space Grotesk">Space Grotesk</option>
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="JetBrains Mono">JetBrains Mono</option>
+                </select>
+              </div>
             </div>
 
             <div class="setting-row" style="margin-bottom:10px;">
@@ -496,21 +932,21 @@
             </div>
             <div class="form-group"><label>Contact Email</label><input type="email" id="slSocEmail" placeholder="contact@example.com" /></div>
 
-            <div class="modal-footer">
+            <div class="modal-footer modal-footer-split">
               <button type="button" class="btn-secondary" data-close-modal="socialLinksStudioModal">Cancel</button>
-              <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Profile & Badges</span></button>
+              <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Profile & Layout</span></button>
             </div>
           </form>
         </div>
 
-        <!-- TAB 3: SEND NEWSLETTER EMAIL -->
+        <!-- Modal Tab C: Send Newsletter -->
         <div class="sl-modal-pane" id="sl-modal-pane-sendemail">
           <form id="slSendNewsletterForm">
             <div class="form-group"><label>Email Subject *</label><input type="text" id="slNlSubject" placeholder="e.g., New 1.21 FPS Mod Pack Out Now!" required /></div>
             <div class="form-group"><label>Message *</label><textarea id="slNlBody" rows="4" placeholder="Hey Minecrafters! Check out my latest upload..." required></textarea></div>
             <div class="form-group"><label>Optional Resend API Key (Leave empty for Mail App BCC)</label><input type="password" id="slResendKey" placeholder="re_xxxxxxxxx (optional)" /></div>
             <p class="muted-text" style="margin-bottom:10px;">An unsubscribe footer is automatically added to every email.</p>
-            <div class="modal-footer">
+            <div class="modal-footer modal-footer-split">
               <button type="button" class="btn-secondary" data-close-modal="socialLinksStudioModal">Cancel</button>
               <button type="submit" class="btn-primary"><i data-lucide="send"></i><span>Send to Subscribers</span></button>
             </div>
@@ -520,7 +956,35 @@
     </div>
   </div>
 
-  <!-- QR CODE MODAL -->
+  <!-- ========== MODAL 2: PROFILE PHOTO CROPPER (CANVAS) ========== -->
+  <div class="modal-backdrop" id="cropModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Adjust Profile Photo</h3>
+        <button class="icon-close" id="cropCancelX" type="button" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <p class="modal-text" style="margin-bottom:10px;">Drag to reposition and use the slider to zoom.</p>
+        <div class="crop-stage">
+          <canvas id="cropCanvas" width="260" height="260"></canvas>
+        </div>
+        <div class="crop-controls">
+          <i data-lucide="zoom-out"></i>
+          <input type="range" id="cropZoomInput" min="1" max="3" step="0.02" value="1" />
+          <i data-lucide="zoom-in"></i>
+        </div>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn-secondary" id="cropCancelBtn">Cancel</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-secondary" id="cropResetBtn">Reset</button>
+            <button type="button" class="btn-primary" id="cropApplyBtn">Apply Photo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL 3: QR CODE ========== -->
   <div class="modal-backdrop" id="qrModal">
     <div class="modal" style="text-align:center;">
       <div class="modal-header"><h3>Social Links QR Code</h3><button class="icon-close" data-close-modal="qrModal" type="button"><i data-lucide="x"></i></button></div>
@@ -528,7 +992,6 @@
         <p class="modal-text">Scan or download this QR code for your YouTube, Instagram, or Shorts.</p>
         <img id="qrCodeImg" alt="QR Code" style="width:210px;height:210px;border-radius:12px;border:4px solid #fff;background:#fff;margin-bottom:14px;" />
         <div class="modal-footer" style="justify-content:center;">
-          <button type="button" class="btn-secondary" data-close-modal="qrModal">Cancel</button>
           <button type="button" class="btn-secondary" id="copyBioUrlBtn"><i data-lucide="copy"></i><span>Copy Site Link</span></button>
           <a id="downloadQrLink" href="#" download="minecrafthangout-qr.png" class="btn-primary"><i data-lucide="download"></i><span>Download QR</span></a>
         </div>
@@ -536,18 +999,21 @@
     </div>
   </div>
 
-  <!-- LOGOUT CONFIRMATION MODAL -->
+  <!-- ========== MODAL 4: LOGOUT CONFIRMATION ========== -->
   <div class="modal-backdrop" id="adminLogoutModal">
     <div class="modal">
       <div class="modal-header"><h3>Confirm Logout</h3><button class="icon-close" data-close-modal="adminLogoutModal" type="button"><i data-lucide="x"></i></button></div>
       <div class="modal-body">
         <p class="modal-text">Are you sure you want to log out of the Admin Panel?</p>
-        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="adminLogoutModal">Cancel</button><button type="button" class="btn-danger" id="confirmAdminLogoutBtn">Yes, Logout</button></div>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn-secondary" data-close-modal="adminLogoutModal">Cancel</button>
+          <button type="button" class="btn-danger" id="confirmAdminLogoutBtn">Yes, Logout</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- UPLOAD MOD MODAL -->
+  <!-- ========== MODAL 5: UPLOAD / EDIT MOD ========== -->
   <div class="modal-backdrop" id="modUploadModal">
     <div class="modal">
       <div class="modal-header"><h3 id="modModalHeading">Upload Mod</h3><button class="icon-close" data-close-modal="modUploadModal" type="button"><i data-lucide="x"></i></button></div>
@@ -575,18 +1041,21 @@
           </div>
           <div class="form-group"><label>Or Image URL</label><input type="url" id="modThumbUrl" /></div>
         </div>
-        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="modUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Live</button></div>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn-secondary" data-close-modal="modUploadModal">Cancel</button>
+          <button type="submit" class="btn-primary">Publish Live</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- UPLOAD PNG MODAL -->
+  <!-- ========== MODAL 6: UPLOAD PNG (HIDDEN HASHTAGS) ========== -->
   <div class="modal-backdrop" id="pngUploadModal">
     <div class="modal">
       <div class="modal-header"><h3>Upload Minecraft PNG</h3><button class="icon-close" data-close-modal="pngUploadModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="pngUploadForm" class="modal-body">
         <div class="form-group"><label>PNG Title *</label><input type="text" id="pngTitleInput" placeholder="e.g., Diamond Sword" required /></div>
-        <div class="form-group"><label>Hidden Search Hashtags (Hidden on site, used for search)</label><input type="text" id="pngHashtagsInput" placeholder="e.g., #weapon #sword #diamond #blue #pvp" /></div>
+        <div class="form-group"><label>Hidden Search Hashtags (Hidden on site, used for search)</label><input type="text" id="pngHashtagsInput" placeholder="e.g., #weapon #sword #diamond #pvp" /></div>
         <div class="form-group">
           <label>PNG Image File (under 700KB)</label>
           <div class="custom-file-wrap">
@@ -596,12 +1065,15 @@
           </div>
         </div>
         <div class="form-group"><label>Or PNG Image URL</label><input type="url" id="pngThumbUrl" placeholder="https://..." /></div>
-        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="pngUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish PNG</button></div>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn-secondary" data-close-modal="pngUploadModal">Cancel</button>
+          <button type="submit" class="btn-primary">Publish PNG</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- UPLOAD COMMUNITY POST MODAL -->
+  <!-- ========== MODAL 7: UPLOAD COMMUNITY POST ========== -->
   <div class="modal-backdrop" id="communityUploadModal">
     <div class="modal">
       <div class="modal-header"><h3>Upload Community Post</h3><button class="icon-close" data-close-modal="communityUploadModal" type="button"><i data-lucide="x"></i></button></div>
@@ -617,21 +1089,26 @@
             <input type="file" id="commThumbFile" accept="image/*" class="hidden" />
           </div>
         </div>
-        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="communityUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Post</button></div>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn-secondary" data-close-modal="communityUploadModal">Cancel</button>
+          <button type="submit" class="btn-primary">Publish Post</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- UPLOAD PRODUCT MODAL -->
+  <!-- ========== MODAL 8: UPLOAD / EDIT PRODUCT (CUT PRICE + ACTUAL PRICE + DESCRIPTION) ========== -->
   <div class="modal-backdrop" id="productUploadModal">
     <div class="modal">
-      <div class="modal-header"><h3>Upload Product</h3><button class="icon-close" data-close-modal="productUploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-header"><h3 id="prodModalHeading">Upload Product</h3><button class="icon-close" data-close-modal="productUploadModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="productForm" class="modal-body">
-        <div class="form-group"><label>Product Title *</label><input type="text" id="prodTitle" required /></div>
+        <div class="form-group"><label>Product Title *</label><input type="text" id="prodTitle" placeholder="e.g., Redragon Gaming Mouse" required /></div>
+        <div class="form-group"><label>Description (optional)</label><textarea id="prodDesc" rows="2" placeholder="Key specs or short product note..."></textarea></div>
         <div class="form-row-2">
-          <div class="form-group"><label>Price (e.g., ₹499)</label><input type="text" id="prodPrice" /></div>
-          <div class="form-group"><label>Affiliate / Buy URL *</label><input type="url" id="prodUrl" required /></div>
+          <div class="form-group"><label>Cut / Original Price (MRP)</label><input type="text" id="prodOrigPrice" placeholder="e.g., ₹1,999" /></div>
+          <div class="form-group"><label>Actual / Selling Price *</label><input type="text" id="prodPrice" placeholder="e.g., ₹999" required /></div>
         </div>
+        <div class="form-group"><label>Affiliate / Buy Now URL *</label><input type="url" id="prodUrl" placeholder="https://www.amazon.in/..." required /></div>
         <div class="form-group">
           <label>Image File (under 700KB)</label>
           <div class="custom-file-wrap">
@@ -640,13 +1117,16 @@
             <input type="file" id="prodThumbFile" accept="image/*" class="hidden" />
           </div>
         </div>
-        <div class="form-group"><label>Or Image URL</label><input type="url" id="prodThumbUrl" /></div>
-        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="productUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Product</button></div>
+        <div class="form-group"><label>Or Image URL</label><input type="url" id="prodThumbUrl" placeholder="https://..." /></div>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn-secondary" data-close-modal="productUploadModal">Cancel</button>
+          <button type="submit" class="btn-primary" id="prodSubmitBtn">Publish Product</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- UPLOAD POLL MODAL -->
+  <!-- ========== MODAL 9: CREATE POLL ========== -->
   <div class="modal-backdrop" id="pollUploadModal">
     <div class="modal">
       <div class="modal-header"><h3>Create Poll</h3><button class="icon-close" data-close-modal="pollUploadModal" type="button"><i data-lucide="x"></i></button></div>
@@ -658,32 +1138,38 @@
           <div class="form-group"><label>Option 2 *</label><input type="text" id="pollOpt2Text" required /></div>
         </div>
         <div id="pollImagesWrap" class="hidden form-row-2">
-          <div class="form-group"><label>Option 1 Image</label><div class="custom-file-wrap"><label for="pollOpt1File" class="custom-file-btn"><span>Choose</span></label><span class="custom-file-name" id="pollOpt1Name">None</span><input type="file" id="pollOpt1File" accept="image/*" class="hidden" /></div></div>
-          <div class="form-group"><label>Option 2 Image</label><div class="custom-file-wrap"><label for="pollOpt2File" class="custom-file-btn"><span>Choose</span></label><span class="custom-file-name" id="pollOpt2Name">None</span><input type="file" id="pollOpt2File" accept="image/*" class="hidden" /></div></div>
+          <div class="form-group">
+            <label>Option 1 Image</label>
+            <div class="custom-file-wrap">
+              <label for="pollOpt1File" class="custom-file-btn"><span>Choose</span></label>
+              <span class="custom-file-name" id="pollOpt1Name">None</span>
+              <input type="file" id="pollOpt1File" accept="image/*" class="hidden" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Option 2 Image</label>
+            <div class="custom-file-wrap">
+              <label for="pollOpt2File" class="custom-file-btn"><span>Choose</span></label>
+              <span class="custom-file-name" id="pollOpt2Name">None</span>
+              <input type="file" id="pollOpt2File" accept="image/*" class="hidden" />
+            </div>
+          </div>
         </div>
-        <div class="modal-footer"><button type="button" class="btn-secondary" data-close-modal="pollUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Poll</button></div>
+        <div class="modal-footer modal-footer-split">
+          <button type="button" class="btn-secondary" data-close-modal="pollUploadModal">Cancel</button>
+          <button type="submit" class="btn-primary">Publish Poll</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- UNSAVED FORM DISCARD CONFIRMATION MODAL -->
-  <div class="modal-backdrop" id="discardConfirmModal">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Discard Changes?</h3>
-        <button class="icon-close" id="discardKeepEditingX" type="button"><i data-lucide="x"></i></button>
-      </div>
-      <div class="modal-body">
-        <p class="modal-text">You have unsaved changes in this form. Are you sure you want to close without saving?</p>
-        <div class="modal-footer">
-          <button type="button" class="btn-secondary" id="discardKeepEditingBtn">Cancel</button>
-          <button type="button" class="btn-danger" id="discardConfirmCloseBtn">Yes, Close</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- ========== SMOOTH SCROLL-TO-TOP ARROW ========== -->
+  <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" aria-label="Scroll to top"><i data-lucide="arrow-up"></i></button>
 
+  <!-- ========== TOAST NOTIFICATION ========== -->
   <div class="toast" id="toast"></div>
+
+  <!-- ========== MAIN ADMIN SCRIPT ========== -->
   <script type="module" src="script.js"></script>
 </body>
 </html>
