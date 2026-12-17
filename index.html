@@ -16,7 +16,19 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- ========== CUSTOM THEME BACKGROUND PHOTO LAYER (FROM CUSTOMIZE TAB) ========== -->
+  <!-- ========== RESTORE SIDEBAR STATE BEFORE PAINT (NO FLICKER ON REFRESH) ========== -->
+  <script>
+    (function () {
+      var saved = localStorage.getItem("mh_admin_sidebar_open");
+      if (saved === "1") {
+        document.body.classList.add("sidebar-open");
+      } else if (saved === "0") {
+        document.body.classList.add("sidebar-collapsed");
+      }
+    })();
+  </script>
+
+  <!-- ========== CUSTOM THEME BACKGROUND PHOTO LAYER ========== -->
   <div id="adminCustomBgLayer" class="custom-bg-layer hidden"></div>
   <div id="adminCustomBgOverlay" class="custom-bg-overlay hidden"></div>
 
@@ -94,7 +106,7 @@
       <!-- TOP NAVBAR -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn mobile-only" id="menuToggleBtn" type="button" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <button class="icon-btn" id="menuToggleBtn" type="button" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
           <h2 class="page-title" id="topbarTitle">Dashboard</h2>
         </div>
 
@@ -138,9 +150,8 @@
       <!-- ========== MAIN CONTENT TABS ========== -->
       <main class="content">
 
-        <!-- ========== TAB 1: DASHBOARD (3-COL MOBILE CARDS + TRAFFIC CHART + RECENT ACTIVITY) ========== -->
+        <!-- ========== TAB 1: DASHBOARD (3x3 KPI CARDS + TRAFFIC CHART + RECENT ACTIVITY) ========== -->
         <section class="tab-section active" id="tab-dashboard">
-          <!-- Dashboard Greeting -->
           <div class="dash-header">
             <div>
               <h1 class="dash-title">Dashboard</h1>
@@ -148,7 +159,7 @@
             </div>
           </div>
 
-          <!-- Overview Bar + Date Range Dropdown -->
+          <!-- Overview Bar + Working Date Range Dropdown -->
           <div class="dash-overview-bar">
             <span class="dash-overview-label" id="dashMonthLabel">Overview</span>
             <div class="dash-range-wrap">
@@ -163,7 +174,7 @@
             </div>
           </div>
 
-          <!-- 9 Stats Cards (3 per row on Mobile, balanced grid on PC) -->
+          <!-- 9 KPI Cards (3 per row on Mobile & Desktop) -->
           <div class="dash-stats-grid">
             <!-- Row 1: Visitors, Users, Downloads -->
             <div class="stat-card dash-kpi-card">
@@ -267,7 +278,7 @@
             </div>
           </div>
 
-          <!-- 2-Column Highlight Cards (Top Countries + Link Clicks) -->
+          <!-- 2-Column Highlight Cards -->
           <div class="dash-split-grid">
             <div class="panel-card dash-highlight-card">
               <div class="stat-icon cyan" style="margin-bottom:10px;"><i data-lucide="globe"></i></div>
@@ -295,12 +306,12 @@
             </div>
           </div>
 
-          <!-- Quick Actions & JSON Backup -->
+          <!-- Quick Actions -->
           <div class="panel-card">
             <div class="panel-header"><h3>Quick Actions & Backup</h3></div>
             <div class="quick-actions-row">
               <button type="button" class="btn-primary" id="dashOpenSocialModalBtn"><i data-lucide="plus-circle"></i><span>Manage / Upload Social Links</span></button>
-              <button type="button" class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Export Full JSON Backup</span></button>
+              <button type="button" class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Open Data & Privacy</span></button>
             </div>
           </div>
         </section>
@@ -315,7 +326,7 @@
             <button type="button" class="btn-secondary" id="openQrModalBtn"><i data-lucide="qr-code"></i><span>QR Code</span></button>
           </div>
 
-          <!-- Sub-tab 1: Links List + Live Mobile Preview (Beacons.ai style) -->
+          <!-- Sub-tab 1: Links List + Live Mobile Preview -->
           <div class="sl-subpanel active" id="sl-sub-links">
             <div class="sl-studio-grid">
               <div class="panel-card" style="margin-bottom:0;">
@@ -364,7 +375,6 @@
                   <option value="7">Last 7 days</option>
                   <option value="14">Last 14 days</option>
                   <option value="30" selected>Last 30 days</option>
-                  <option value="90">Last 90 days</option>
                   <option value="365">Last 365 days</option>
                   <option value="lifetime">Lifetime</option>
                 </select>
@@ -439,7 +449,7 @@
           </div>
         </section>
 
-        <!-- ========== TAB 3: MODS MANAGER ========== -->
+        <!-- ========== TAB 3: MODS MANAGER (HASHTAGS HIDDEN ON CARDS) ========== -->
         <section class="tab-section" id="tab-mods">
           <div class="panel-card">
             <div class="panel-header">
@@ -457,18 +467,18 @@
           </div>
         </section>
 
-        <!-- ========== TAB 4: MINECRAFT PNGS (SEPARATE SECTION) ========== -->
+        <!-- ========== TAB 4: MINECRAFT PNGS (SEPARATE, HASHTAGS HIDDEN) ========== -->
         <section class="tab-section" id="tab-pngs">
           <div class="panel-card">
             <div class="panel-header">
               <h3>Minecraft PNGs</h3>
-              <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchPngsAdmin" placeholder="Search PNGs or #hashtags..." /></div>
+              <div class="search-box"><i data-lucide="search"></i><input type="text" id="searchPngsAdmin" placeholder="Search PNGs..." /></div>
             </div>
             <div class="cards-grid" id="pngsAdminGrid"></div>
           </div>
         </section>
 
-        <!-- ========== TAB 5: COMMUNITY POSTS (SEPARATE SECTION) ========== -->
+        <!-- ========== TAB 5: COMMUNITY POSTS (SEPARATE, EDITABLE, HASHTAGS HIDDEN) ========== -->
         <section class="tab-section" id="tab-community">
           <div class="panel-card">
             <div class="panel-header">
@@ -479,7 +489,7 @@
           </div>
         </section>
 
-        <!-- ========== TAB 6: PRODUCTS MANAGER ========== -->
+        <!-- ========== TAB 6: PRODUCTS MANAGER (HASHTAGS HIDDEN) ========== -->
         <section class="tab-section" id="tab-products">
           <div class="panel-card">
             <div class="panel-header">
@@ -706,17 +716,19 @@
           </div>
         </section>
 
-        <!-- ========== TAB 12: SETTINGS ========== -->
+        <!-- ========== TAB 12: SETTINGS (ACCOUNT, APPEARANCE, BROWSER TAB, DATA & PRIVACY, CUSTOMIZE) ========== -->
         <section class="tab-section" id="tab-settings">
           <div class="settings-layout">
             <div class="settings-nav">
               <button class="settings-tab active" data-settings-tab="account" type="button"><i data-lucide="user-circle"></i><span>Account</span></button>
               <button class="settings-tab" data-settings-tab="appearance" type="button"><i data-lucide="palette"></i><span>Appearance</span></button>
               <button class="settings-tab" data-settings-tab="browsertab" type="button"><i data-lucide="globe"></i><span>Browser Tab</span></button>
+              <button class="settings-tab" data-settings-tab="dataprivacy" type="button"><i data-lucide="shield-check"></i><span>Data & Privacy</span></button>
+              <button class="settings-tab" data-settings-tab="setcustomize" type="button"><i data-lucide="sliders-horizontal"></i><span>Customize</span></button>
             </div>
 
             <div class="settings-content">
-              <!-- Account Manager (Circular Avatar + Cropper) -->
+              <!-- Panel 1: Account Manager -->
               <div class="settings-panel active" id="panel-account">
                 <div class="name-with-badges" style="margin-bottom:6px;">
                   <h2>Account Manager</h2>
@@ -739,12 +751,12 @@
                   <div class="form-group"><label>Name</label><input type="text" id="profileDisplayName" required /></div>
                   <div class="form-group"><label>Username</label><input type="text" id="profileUsername" required /></div>
                   <div class="form-group"><label>Bio</label><textarea id="profileBio" rows="2"></textarea></div>
-                  <div class="form-group"><label>Email (Managed by Firebase — Read Only)</label><input type="email" id="profileEmailReadonly" disabled /></div>
+                  <div class="form-group"><label>Email (Change in Data & Privacy)</label><input type="email" id="profileEmailReadonly" disabled /></div>
                   <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Account Changes</span></button>
                 </form>
               </div>
 
-              <!-- Appearance -->
+              <!-- Panel 2: Appearance -->
               <div class="settings-panel" id="panel-appearance">
                 <h2>Appearance</h2>
                 <p class="panel-desc">Switch between Dark and Light mode.</p>
@@ -754,11 +766,130 @@
                 </div>
               </div>
 
-              <!-- Browser Tab Shortcut -->
+              <!-- Panel 3: Browser Tab -->
               <div class="settings-panel" id="panel-browsertab">
                 <h2>Browser Tab Icon & Name</h2>
                 <p class="panel-desc">Edit your website & admin panel tab title, favicon icon, background photo, and custom colours inside the Customize menu.</p>
-                <button type="button" class="btn-primary" id="jumpToCustomizeBtn"><i data-lucide="paintbrush"></i><span>Open Customize</span></button>
+                <button type="button" class="btn-primary" id="jumpToCustomizeBtn"><i data-lucide="paintbrush"></i><span>Open Theme Customize</span></button>
+              </div>
+
+              <!-- Panel 4: Data & Privacy (Right below Browser Tab) -->
+              <div class="settings-panel" id="panel-dataprivacy">
+                <h2>Data & Privacy</h2>
+                <p class="panel-desc">Download separate backups, restore JSON data to Firebase, update your login credentials, and manage Admin access.</p>
+
+                <!-- Backups & Restore -->
+                <div class="sub-box">
+                  <h3><i data-lucide="database"></i> Backups & Restore</h3>
+                  <p class="muted-text" style="margin:4px 0 12px;">Keep offline JSON backups of your Main Website, Admin Panel, and Users data.</p>
+                  <div class="quick-actions-row">
+                    <button type="button" class="btn-primary" id="exportMainSiteBtn"><i data-lucide="download"></i><span>Download Main Website Data</span></button>
+                    <button type="button" class="btn-secondary" id="exportAdminDataBtn"><i data-lucide="download"></i><span>Download Admin Panel Data</span></button>
+                    <button type="button" class="btn-secondary" id="exportUsersBtn"><i data-lucide="users"></i><span>Download Users Data</span></button>
+                  </div>
+
+                  <div class="divider-line"></div>
+
+                  <div class="form-group" style="margin-bottom:8px;">
+                    <label>Restore Backup JSON into Firebase</label>
+                    <div class="custom-file-wrap">
+                      <label for="importBackupFile" class="custom-file-btn"><i data-lucide="upload"></i><span>Select Backup JSON</span></label>
+                      <span class="custom-file-name" id="importBackupFileName">No backup file selected</span>
+                      <input type="file" id="importBackupFile" accept=".json,application/json" class="hidden" />
+                    </div>
+                  </div>
+                  <button type="button" class="btn-secondary" id="restoreBackupBtn"><i data-lucide="refresh-ccw"></i><span>Restore Data to Firebase</span></button>
+                  <div class="status-msg hidden" id="restoreStatusMsg" style="margin-top:10px;"></div>
+                </div>
+
+                <!-- Firebase Email Change -->
+                <div class="sub-box">
+                  <h3><i data-lucide="mail"></i> Change Firebase Admin Email</h3>
+                  <p class="muted-text" style="margin:4px 0 12px;">Requires your current password to verify ownership before updating.</p>
+                  <form id="adminChangeEmailForm">
+                    <div class="form-row-2">
+                      <div class="form-group"><label>Current Password *</label><input type="password" id="adminCurrentPassForEmail" required /></div>
+                      <div class="form-group"><label>New Email Address *</label><input type="email" id="adminNewEmail" placeholder="newadmin@example.com" required /></div>
+                    </div>
+                    <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Update Login Email</span></button>
+                    <div class="status-msg hidden" id="adminEmailStatusMsg" style="margin-top:10px;"></div>
+                  </form>
+                </div>
+
+                <!-- Firebase Password Change -->
+                <div class="sub-box">
+                  <h3><i data-lucide="key-round"></i> Change Firebase Admin Password</h3>
+                  <form id="adminChangePassForm" style="margin-top:10px;">
+                    <div class="form-group"><label>Current Password *</label><input type="password" id="adminCurrentPassForPass" required /></div>
+                    <div class="form-row-2">
+                      <div class="form-group"><label>New Password *</label><input type="password" id="adminNewPass" minlength="6" required /></div>
+                      <div class="form-group"><label>Confirm New Password *</label><input type="password" id="adminConfirmNewPass" minlength="6" required /></div>
+                    </div>
+                    <button type="submit" class="btn-primary"><i data-lucide="lock"></i><span>Update Password</span></button>
+                    <div class="status-msg hidden" id="adminPassStatusMsg" style="margin-top:10px;"></div>
+                  </form>
+                </div>
+
+                <!-- Grant / Remove Admin Access -->
+                <div class="sub-box">
+                  <h3><i data-lucide="shield-plus"></i> Manage Admin Access Emails</h3>
+                  <p class="muted-text" style="margin:4px 0 12px;">Grant or remove Admin Panel access for other email IDs.</p>
+                  <form id="addAdminEmailForm" class="inline-form-row" style="margin-bottom:12px;">
+                    <input type="email" id="newAdminEmailInput" placeholder="Enter email ID to grant admin access..." required />
+                    <button type="submit" class="btn-primary"><i data-lucide="plus"></i><span>Add Admin</span></button>
+                  </form>
+                  <div class="admin-access-list" id="adminEmailsList"></div>
+                </div>
+              </div>
+
+              <!-- Panel 5: Settings -> Customize (Main Site Tab Names & Max Upload Size) -->
+              <div class="settings-panel" id="panel-setcustomize">
+                <h2>Customize Website Tabs & Upload Limits</h2>
+                <p class="panel-desc">Rename sidebar tabs shown on your Main Website and set the maximum image upload size.</p>
+
+                <form id="settingsCustomizeForm" class="admin-form">
+                  <div class="sub-box">
+                    <h3><i data-lucide="tag"></i> Website Tab Names</h3>
+                    <p class="muted-text" style="margin:4px 0 12px;">Leave default or type custom names. Changes reflect live on your Main Website.</p>
+                    <div class="form-row-3">
+                      <div class="form-group"><label>Home</label><input type="text" id="tabLabelHome" placeholder="Home" /></div>
+                      <div class="form-group"><label>Social Links</label><input type="text" id="tabLabelSociallinks" placeholder="Social Links" /></div>
+                      <div class="form-group"><label>Mods</label><input type="text" id="tabLabelMods" placeholder="Mods" /></div>
+                      <div class="form-group"><label>Minecraft PNGs</label><input type="text" id="tabLabelPngs" placeholder="Minecraft PNGs" /></div>
+                      <div class="form-group"><label>Products</label><input type="text" id="tabLabelProducts" placeholder="Products" /></div>
+                      <div class="form-group"><label>Polls</label><input type="text" id="tabLabelPolls" placeholder="Polls" /></div>
+                      <div class="form-group"><label>Community Post</label><input type="text" id="tabLabelCommunity" placeholder="Community Post" /></div>
+                      <div class="form-group"><label>Collections</label><input type="text" id="tabLabelCollections" placeholder="Collections" /></div>
+                      <div class="form-group"><label>Settings</label><input type="text" id="tabLabelSettings" placeholder="Settings" /></div>
+                    </div>
+                  </div>
+
+                  <div class="sub-box">
+                    <h3><i data-lucide="hard-drive-upload"></i> Image Upload Size Limit</h3>
+                    <p class="muted-text" style="margin:4px 0 12px;">Controls max image upload size for users and admin forms (100KB–950KB recommended for Firestore base64 storage).</p>
+                    <div class="form-row-2">
+                      <div class="form-group">
+                        <label for="custMaxUploadKb">Max Upload Size (KB)</label>
+                        <input type="number" id="custMaxUploadKb" min="100" max="950" step="50" value="700" required />
+                      </div>
+                      <div class="form-group">
+                        <label>Quick Preset</label>
+                        <select id="custMaxUploadPreset" aria-label="Upload size preset">
+                          <option value="">Select preset...</option>
+                          <option value="300">300 KB (Fastest)</option>
+                          <option value="500">500 KB (Balanced)</option>
+                          <option value="700" selected>700 KB (Default)</option>
+                          <option value="950">950 KB (Firestore max safe)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="quick-actions-row" style="justify-content:flex-end;">
+                    <button type="button" class="btn-secondary" id="resetTabCustomizeBtn"><i data-lucide="rotate-ccw"></i><span>Reset Defaults</span></button>
+                    <button type="submit" class="btn-primary"><i data-lucide="save"></i><span>Save Tab & Upload Settings</span></button>
+                  </div>
+                </form>
               </div>
             </div>
           </div>
@@ -855,7 +986,7 @@
           </form>
         </div>
 
-        <!-- Modal Tab B: Profile, Beacons.ai Layout & Font, Badges & Icons -->
+        <!-- Modal Tab B: Profile, Beacons.ai Layout & Font -->
         <div class="sl-modal-pane" id="sl-modal-pane-profileicons">
           <form id="slProfileForm">
             <div class="form-row-2">
@@ -875,7 +1006,6 @@
               <div class="form-group"><label>Short Bio</label><input type="text" id="slBioInput" placeholder="Creator bio..." /></div>
             </div>
 
-            <!-- Beacons.ai Layout & Typography Options -->
             <div class="form-row-3">
               <div class="form-group">
                 <label>Photo & Bio Position</label>
@@ -1013,7 +1143,7 @@
     </div>
   </div>
 
-  <!-- ========== MODAL 5: UPLOAD / EDIT MOD ========== -->
+  <!-- ========== MODAL 5: UPLOAD / EDIT MOD (WITH HIDDEN HASHTAGS) ========== -->
   <div class="modal-backdrop" id="modUploadModal">
     <div class="modal">
       <div class="modal-header"><h3 id="modModalHeading">Upload Mod</h3><button class="icon-close" data-close-modal="modUploadModal" type="button"><i data-lucide="x"></i></button></div>
@@ -1030,9 +1160,13 @@
           <div class="form-group"><label>Version *</label><input type="text" id="modVersion" placeholder="1.21.4" required /></div>
           <div class="form-group"><label>Description</label><input type="text" id="modSubtitle" /></div>
         </div>
+        <div class="form-group">
+          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
+          <input type="text" id="modHashtagsInput" placeholder="e.g., #fps #optimization #shaders #bedrock" />
+        </div>
         <div class="form-row-2">
           <div class="form-group">
-            <label>Thumbnail File</label>
+            <label>Thumbnail File (max <span class="upload-limit-label">700KB</span>)</label>
             <div class="custom-file-wrap">
               <label for="modThumbFile" class="custom-file-btn"><i data-lucide="image"></i><span>Choose Image</span></label>
               <span class="custom-file-name" id="modThumbFileName">No file</span>
@@ -1043,21 +1177,24 @@
         </div>
         <div class="modal-footer modal-footer-split">
           <button type="button" class="btn-secondary" data-close-modal="modUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary">Publish Live</button>
+          <button type="submit" class="btn-primary" id="modSubmitBtn">Publish Live</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ========== MODAL 6: UPLOAD PNG (HIDDEN HASHTAGS) ========== -->
+  <!-- ========== MODAL 6: UPLOAD / EDIT PNG (WITH HIDDEN HASHTAGS) ========== -->
   <div class="modal-backdrop" id="pngUploadModal">
     <div class="modal">
-      <div class="modal-header"><h3>Upload Minecraft PNG</h3><button class="icon-close" data-close-modal="pngUploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-header"><h3 id="pngModalHeading">Upload Minecraft PNG</h3><button class="icon-close" data-close-modal="pngUploadModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="pngUploadForm" class="modal-body">
         <div class="form-group"><label>PNG Title *</label><input type="text" id="pngTitleInput" placeholder="e.g., Diamond Sword" required /></div>
-        <div class="form-group"><label>Hidden Search Hashtags (Hidden on site, used for search)</label><input type="text" id="pngHashtagsInput" placeholder="e.g., #weapon #sword #diamond #pvp" /></div>
         <div class="form-group">
-          <label>PNG Image File (under 700KB)</label>
+          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
+          <input type="text" id="pngHashtagsInput" placeholder="e.g., #weapon #sword #diamond #pvp" />
+        </div>
+        <div class="form-group">
+          <label>PNG Image File (max <span class="upload-limit-label">700KB</span>)</label>
           <div class="custom-file-wrap">
             <label for="pngThumbFile" class="custom-file-btn"><i data-lucide="image"></i><span>Choose PNG</span></label>
             <span class="custom-file-name" id="pngThumbFileName">No PNG chosen</span>
@@ -1067,50 +1204,60 @@
         <div class="form-group"><label>Or PNG Image URL</label><input type="url" id="pngThumbUrl" placeholder="https://..." /></div>
         <div class="modal-footer modal-footer-split">
           <button type="button" class="btn-secondary" data-close-modal="pngUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary">Publish PNG</button>
+          <button type="submit" class="btn-primary" id="pngSubmitBtn">Publish PNG</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ========== MODAL 7: UPLOAD COMMUNITY POST ========== -->
+  <!-- ========== MODAL 7: UPLOAD / EDIT COMMUNITY POST (WITH HIDDEN HASHTAGS) ========== -->
   <div class="modal-backdrop" id="communityUploadModal">
     <div class="modal">
-      <div class="modal-header"><h3>Upload Community Post</h3><button class="icon-close" data-close-modal="communityUploadModal" type="button"><i data-lucide="x"></i></button></div>
+      <div class="modal-header"><h3 id="commModalHeading">Upload Community Post</h3><button class="icon-close" data-close-modal="communityUploadModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="commUploadForm" class="modal-body">
         <div class="form-group"><label>Post Title *</label><input type="text" id="commTitleInput" required /></div>
         <div class="form-group"><label>Description</label><textarea id="commDescInput" rows="2"></textarea></div>
-        <div class="form-group"><label>Hashtags</label><input type="text" id="commHashtagsInput" placeholder="#minecraft #build" /></div>
         <div class="form-group">
-          <label>Image File (under 700KB)</label>
+          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
+          <input type="text" id="commHashtagsInput" placeholder="e.g., #minecraft #build #survival" />
+        </div>
+        <div class="form-group">
+          <label>Image File (max <span class="upload-limit-label">700KB</span>)</label>
           <div class="custom-file-wrap">
             <label for="commThumbFile" class="custom-file-btn"><i data-lucide="camera"></i><span>Choose Photo</span></label>
             <span class="custom-file-name" id="commThumbFileName">No photo chosen</span>
             <input type="file" id="commThumbFile" accept="image/*" class="hidden" />
           </div>
         </div>
+        <div class="form-group"><label>Or Image URL</label><input type="url" id="commThumbUrl" placeholder="https://..." /></div>
         <div class="modal-footer modal-footer-split">
           <button type="button" class="btn-secondary" data-close-modal="communityUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary">Publish Post</button>
+          <button type="submit" class="btn-primary" id="commSubmitBtn">Publish Post</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ========== MODAL 8: UPLOAD / EDIT PRODUCT (CUT PRICE + ACTUAL PRICE + DESCRIPTION) ========== -->
+  <!-- ========== MODAL 8: UPLOAD / EDIT PRODUCT (CUT ₹ + ACTUAL ₹ + -XX% + HIDDEN HASHTAGS) ========== -->
   <div class="modal-backdrop" id="productUploadModal">
     <div class="modal">
       <div class="modal-header"><h3 id="prodModalHeading">Upload Product</h3><button class="icon-close" data-close-modal="productUploadModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="productForm" class="modal-body">
         <div class="form-group"><label>Product Title *</label><input type="text" id="prodTitle" placeholder="e.g., Redragon Gaming Mouse" required /></div>
         <div class="form-group"><label>Description (optional)</label><textarea id="prodDesc" rows="2" placeholder="Key specs or short product note..."></textarea></div>
-        <div class="form-row-2">
-          <div class="form-group"><label>Cut / Original Price (MRP)</label><input type="text" id="prodOrigPrice" placeholder="e.g., ₹1,999" /></div>
-          <div class="form-group"><label>Actual / Selling Price *</label><input type="text" id="prodPrice" placeholder="e.g., ₹999" required /></div>
+        <div class="form-row-3">
+          <div class="form-group"><label>Cut / MRP Price (₹)</label><input type="text" id="prodOrigPrice" placeholder="₹1,999" /></div>
+          <div class="form-group"><label>Actual Price (₹) *</label><input type="text" id="prodPrice" placeholder="₹699" required /></div>
+          <div class="form-group"><label>Discount %</label><input type="text" id="prodDiscountPercent" placeholder="-65%" /></div>
         </div>
+        <p class="muted-text" style="margin:-6px 0 10px;">Tip: Numbers typed without ₹ auto-format to ₹ when you submit or press Enter. Leave Discount % blank to auto-calculate.</p>
         <div class="form-group"><label>Affiliate / Buy Now URL *</label><input type="url" id="prodUrl" placeholder="https://www.amazon.in/..." required /></div>
         <div class="form-group">
-          <label>Image File (under 700KB)</label>
+          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
+          <input type="text" id="prodHashtagsInput" placeholder="e.g., #mouse #gaming #rgb #budget" />
+        </div>
+        <div class="form-group">
+          <label>Image File (max <span class="upload-limit-label">700KB</span>)</label>
           <div class="custom-file-wrap">
             <label for="prodThumbFile" class="custom-file-btn"><i data-lucide="image"></i><span>Choose Image</span></label>
             <span class="custom-file-name" id="prodThumbFileName">No file</span>
