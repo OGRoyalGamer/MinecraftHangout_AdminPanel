@@ -8,7 +8,11 @@ import {
   getAuth,
   signInWithEmailAndPassword,
   signOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  verifyBeforeUpdateEmail,
+  updatePassword
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore,
@@ -38,7 +42,7 @@ const firebaseConfig = {
   measurementId: "G-R6KRHR54SH"
 };
 
-const ADMIN_EMAILS = [
+const PRIMARY_ADMIN_EMAILS = [
   "rehan18122006@gmail.com",
   "mirzarehanbaig18122006@gmail.com"
 ];
@@ -75,6 +79,30 @@ const TAB_TITLES = {
   settings: "Settings"
 };
 
+const DEFAULT_TAB_LABELS = {
+  home: "Home",
+  sociallinks: "Social Links",
+  mods: "Mods",
+  pngs: "Minecraft PNGs",
+  products: "Products",
+  polls: "Polls",
+  community: "Community Post",
+  collections: "Collections",
+  settings: "Settings"
+};
+
+const TAB_LABEL_INPUT_MAP = [
+  { id: "tabLabelHome", key: "home" },
+  { id: "tabLabelSociallinks", key: "sociallinks" },
+  { id: "tabLabelMods", key: "mods" },
+  { id: "tabLabelPngs", key: "pngs" },
+  { id: "tabLabelProducts", key: "products" },
+  { id: "tabLabelPolls", key: "polls" },
+  { id: "tabLabelCommunity", key: "community" },
+  { id: "tabLabelCollections", key: "collections" },
+  { id: "tabLabelSettings", key: "settings" }
+];
+
 const SL_FONT_MAP = {
   "Plus Jakarta Sans": '"Plus Jakarta Sans", sans-serif',
   "Inter": '"Inter", sans-serif',
@@ -97,7 +125,9 @@ const DEFAULT_CUSTOMIZE = {
   mutedTextColor: "#94a3b8",
   cardColor: "#1c1f26",
   bodyBgColor: "#14161a",
-  applyToAdmin: true
+  applyToAdmin: true,
+  maxUploadKb: 700,
+  tabNames: { ...DEFAULT_TAB_LABELS }
 };
 
 const app = initializeApp(firebaseConfig);
@@ -112,8 +142,10 @@ let currentAdmin = null;
 let adminProfile = null;
 let listenersStarted = false;
 let activeTabName = "dashboard";
+let extraAdminEmails = [];
+let maxUploadKb = 700;
 
-// Firestore synced collections
+// Firestore live data
 let allMods = [];
 let allUploads = [];
 let allProducts = [];
@@ -127,7 +159,7 @@ let siteDailyList = [];
 let socialTotals = {};
 let siteTotals = {};
 let siteConfig = {};
-let customizeConfig = { ...DEFAULT_CUSTOMIZE };
+let customizeConfig = { ...DEFAULT_CUSTOMIZE, tabNames: { ...DEFAULT_TAB_LABELS } };
 
 let socialProfile = {
   name: "Rehan",
@@ -150,11 +182,16 @@ let slAvatarDataUrl = "";
 
 let editingModId = null;
 let modThumbDataUrl = "";
+
 let editingPngId = null;
 let pngThumbDataUrl = "";
+
+let editingCommId = null;
 let commThumbDataUrl = "";
+
 let editingProductId = null;
 let prodThumbDataUrl = "";
+
 let pollOpt1ImgUrl = "";
 let pollOpt2ImgUrl = "";
 
@@ -163,6 +200,9 @@ let custFaviconDataUrl = "";
 let custFaviconRemoved = false;
 let custBgDataUrl = "";
 let custBgRemoved = false;
+
+// Backup restore file buffer
+let pendingRestoreJsonText = "";
 
 // Unsaved changes guard state
 const modalDirtySnapshots = new Map();
@@ -184,7 +224,7 @@ function escapeHtml(value) {
     "<": "<",
     ">": ">",
     '"': "",
-    "": ""
+    "'": ""
   }[ch]));
 }
 
@@ -209,8 +249,69 @@ function isSafeImgSrc(src) {
   );
 }
 
+function isAuthorizedAdminEmail(email) {
+  const lower = String(email || "").trim().toLowerCase();
+  if (!lower) return false;
+  return PRIMARY_ADMIN_EMAILS.includes(lower) || extraAdminEmails.includes(lower);
+}
+
 function formatNumber(n) {
   return Number(n || 0).toLocaleString("en-IN");
+}
+
+function formatSizeLimit(kb) {
+  const num = Number(kb) || 700;
+  if (num >= 1024) {
+    const mb = num / 1024;
+    return `${Number.isInteger(mb) ? mb : mb.toFixed(1)}MB`;
+  }
+  return `${num}KB`;
+}
+
+function parsePriceNumber(raw) {
+  const num = parseFloat(String(raw ?? "").replace(/[^0-9.]/g, ""));
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+function ensureRupeeSymbol(raw) {
+  const clean = String(raw ?? "").trim();
+  if (!clean) return "";
+  if (/^[₹$€£]/.test(clean)) return clean;
+  if (/^\d/.test(clean)) return `₹${clean}`;
+  return clean;
+}
+
+function normalizeDiscountInput(raw) {
+  const clean = String(raw ?? "").trim().replace(/\s+/g, "");
+  if (!clean) return "";
+  if (/^-\d+(\.\d+)?%$/.test(clean)) return clean;
+  if (/^\d+(\.\d+)?%$/.test(clean)) return `-${clean}`;
+  if (/^-\d+(\.\d+)?$/.test(clean)) return `${clean}%`;
+  if (/^\d+(\.\d+)?$/.test(clean)) return `-${clean}%`;
+  return clean;
+}
+
+function getEffectiveDiscountBadge(manualRaw, origRaw, nowRaw) {
+  const manual = normalizeDiscountInput(manualRaw);
+  if (manual) return manual;
+  const nOrig = parsePriceNumber(origRaw);
+  const nNow = parsePriceNumber(nowRaw);
+  if (nOrig && nNow && nOrig > nNow) {
+    const pct = Math.round(((nOrig - nNow) / nOrig) * 100);
+    if (pct > 0) return `-${pct}%`;
+  }
+  return "";
+}
+
+function matchesHiddenSearch(term, fields) {
+  const clean = String(term || "").trim().toLowerCase();
+  if (!clean) return true;
+  const haystack = fields.map((f) => String(f || "")).join(" ").toLowerCase();
+  return clean
+    .split(/\s+/)
+    .map((w) => w.replace(/^#/, ""))
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
 }
 
 function formatRelativeTime(iso) {
@@ -251,17 +352,33 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3000);
 }
 
-function bindImageFileInput(inputId, labelId, maxKb, onLoaded) {
+function showInlineStatus(el, msg, type = "error") {
+  if (!el) return;
+  el.textContent = msg;
+  el.className = `status-msg ${type}`;
+  el.classList.remove("hidden");
+}
+
+function updateUploadLimitLabels() {
+  const txt = formatSizeLimit(maxUploadKb);
+  document.querySelectorAll(".upload-limit-label").forEach((el) => {
+    el.textContent = txt;
+  });
+}
+
+function bindImageFileInput(inputId, labelId, getMaxKb, onLoaded) {
   const input = document.getElementById(inputId);
   const label = labelId ? document.getElementById(labelId) : null;
   if (!input) return;
+
   input.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > maxKb * 1024) {
+    const limitKb = typeof getMaxKb === "function" ? getMaxKb() : getMaxKb;
+    if (!file.type.startsWith("image/") || file.size > limitKb * 1024) {
       e.target.value = "";
-      if (label) label.textContent = `Max ${maxKb}KB image`;
-      return showToast(`Only images under ${maxKb}KB allowed.`);
+      if (label) label.textContent = `Max ${formatSizeLimit(limitKb)}`;
+      return showToast(`Only images under ${formatSizeLimit(limitKb)} allowed.`);
     }
     if (label) label.textContent = file.name;
     const reader = new FileReader();
@@ -345,8 +462,8 @@ function closeModal(id, force = false) {
   const modal = document.getElementById(id);
   if (!modal || !modal.classList.contains("open")) return;
   if (!force && isModalDirty(id)) {
-    const confirmDiscard = window.confirm("You have unsaved changes. Discard and close?");
-    if (!confirmDiscard) return;
+    const discard = window.confirm("You have unsaved changes. Discard and close?");
+    if (!discard) return;
   }
   modal.classList.remove("open");
   modalDirtySnapshots.delete(id);
@@ -376,8 +493,37 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ==========================================================================
-   5. NAVIGATION, REFRESH PERSISTENCE, SWIPE SIDEBAR & SMOOTH SCROLL-TO-TOP
+   5. NAVIGATION, SIDEBAR REFRESH PERSISTENCE, SWIPE GESTURE & SCROLL-TO-TOP
    ========================================================================== */
+function isMobileView() {
+  return window.innerWidth <= 820;
+}
+
+function setSidebarState(isOpen, persist = true) {
+  if (isMobileView()) {
+    document.body.classList.toggle("sidebar-open", isOpen);
+    document.body.classList.remove("sidebar-collapsed");
+  } else {
+    document.body.classList.toggle("sidebar-collapsed", !isOpen);
+    document.body.classList.toggle("sidebar-open", isOpen);
+  }
+  if (persist) {
+    localStorage.setItem("mh_admin_sidebar_open", isOpen ? "1" : "0");
+  }
+}
+
+function restoreSidebarState() {
+  const saved = localStorage.getItem("mh_admin_sidebar_open");
+  if (saved === "1") {
+    setSidebarState(true, false);
+  } else if (saved === "0") {
+    setSidebarState(false, false);
+  } else {
+    // Default: open on desktop, closed on mobile
+    setSidebarState(!isMobileView(), false);
+  }
+}
+
 function getInitialTab() {
   const hash = window.location.hash.replace("#", "").trim().toLowerCase();
   if (VALID_TABS.includes(hash)) return hash;
@@ -407,12 +553,24 @@ function switchTab(tab, options = {}) {
     }
   }
 
-  document.body.classList.remove("sidebar-open");
+  // Only close mobile drawer on user tap, NEVER on refresh restore
+  if (!options.isInit && isMobileView()) {
+    setSidebarState(false);
+  }
 
   if (target === "dashboard") renderDashboard();
   if (target === "sociallinks") renderSocialAnalytics();
   if (!options.keepScroll) window.scrollTo({ top: 0, behavior: "auto" });
   refreshIcons();
+}
+
+function switchSettingsTab(tabKey) {
+  document.querySelectorAll(".settings-tab").forEach((x) => {
+    x.classList.toggle("active", x.dataset.settingsTab === tabKey);
+  });
+  document.querySelectorAll(".settings-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === `panel-${tabKey}`);
+  });
 }
 
 document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
@@ -426,15 +584,23 @@ window.addEventListener("hashchange", () => {
   }
 });
 
-// Topbar buttons & dropdowns
 document.getElementById("menuToggleBtn")?.addEventListener("click", (e) => {
   e.stopPropagation();
-  document.body.classList.toggle("sidebar-open");
-});
-document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
-  document.body.classList.remove("sidebar-open");
+  const currentlyOpen = isMobileView()
+    ? document.body.classList.contains("sidebar-open")
+    : !document.body.classList.contains("sidebar-collapsed");
+  setSidebarState(!currentlyOpen);
 });
 
+document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
+  setSidebarState(false);
+});
+
+window.addEventListener("resize", () => {
+  restoreSidebarState();
+});
+
+// Topbar Dropdowns
 const dropdowns = document.querySelectorAll(".dropdown");
 document.getElementById("adminProfileMenuBtn")?.addEventListener("click", (e) => {
   e.stopPropagation();
@@ -448,7 +614,10 @@ document.getElementById("adminUploadMenuBtn")?.addEventListener("click", (e) => 
 });
 document.addEventListener("click", () => dropdowns.forEach((d) => d.classList.remove("open")));
 
-document.getElementById("adminOpenProfileBtn")?.addEventListener("click", () => switchTab("settings"));
+document.getElementById("adminOpenProfileBtn")?.addEventListener("click", () => {
+  switchTab("settings");
+  switchSettingsTab("account");
+});
 document.getElementById("adminOpenLogoutBtn")?.addEventListener("click", () => openModal("adminLogoutModal"));
 document.getElementById("confirmAdminLogoutBtn")?.addEventListener("click", async () => {
   closeModal("adminLogoutModal", true);
@@ -458,6 +627,10 @@ document.getElementById("confirmAdminLogoutBtn")?.addEventListener("click", asyn
 
 document.getElementById("dashViewAllLogsBtn")?.addEventListener("click", () => switchTab("logs"));
 document.getElementById("jumpToCustomizeBtn")?.addEventListener("click", () => switchTab("customize"));
+document.getElementById("quickBackupBtn")?.addEventListener("click", () => {
+  switchTab("settings");
+  switchSettingsTab("dataprivacy");
+});
 
 // Mobile Swipe-to-Open / Close Sidebar (ChatGPT style)
 (function setupSwipeSidebar() {
@@ -467,7 +640,7 @@ document.getElementById("jumpToCustomizeBtn")?.addEventListener("click", () => s
   let openedAtStart = false;
 
   document.addEventListener("touchstart", (e) => {
-    if (window.innerWidth > 820 || e.touches.length !== 1) return;
+    if (!isMobileView() || e.touches.length !== 1) return;
     if (document.querySelector(".modal-backdrop.open")) return;
     if (e.target.closest("input, textarea, select, .crop-stage, .settings-nav, .table-wrap, .sl-admin-row, .chart-wrap")) {
       return;
@@ -494,12 +667,12 @@ document.getElementById("jumpToCustomizeBtn")?.addEventListener("click", () => s
     const dy = touch.clientY - startY;
     if (Math.abs(dx) < 58 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
 
-    if (!openedAtStart && dx > 0) document.body.classList.add("sidebar-open");
-    else if (openedAtStart && dx < 0) document.body.classList.remove("sidebar-open");
+    if (!openedAtStart && dx > 0) setSidebarState(true);
+    else if (openedAtStart && dx < 0) setSidebarState(false);
   }, { passive: true });
 })();
 
-// Smooth fast Scroll-to-Top Arrow (no instant jump, no page refresh)
+// Smooth fast Scroll-to-Top Arrow
 const scrollTopBtn = document.getElementById("scrollTopBtn");
 let scrollAnimFrame = null;
 
@@ -539,10 +712,7 @@ document.querySelectorAll(".sl-subtab").forEach((b) => {
 
 // Settings sub-tabs
 document.querySelectorAll(".settings-tab").forEach((t) => {
-  t.addEventListener("click", () => {
-    document.querySelectorAll(".settings-tab").forEach((x) => x.classList.toggle("active", x === t));
-    document.querySelectorAll(".settings-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${t.dataset.settingsTab}`));
-  });
+  t.addEventListener("click", () => switchSettingsTab(t.dataset.settingsTab));
 });
 
 // Dark / Light mode buttons
@@ -557,15 +727,31 @@ document.getElementById("setLightBtn")?.addEventListener("click", () => {
 document.documentElement.setAttribute("data-theme", localStorage.getItem("mh_theme") || "dark");
 
 /* ==========================================================================
-   6. AUTHENTICATION & ADMIN PROFILE SYNC
+   6. AUTHENTICATION & ADMIN ACCESS VERIFICATION
    ========================================================================== */
+async function loadExtraAdminEmailsOnce() {
+  try {
+    const snap = await getDoc(doc(db, "site_config", "admin_access"));
+    if (snap.exists() && Array.isArray(snap.data().emails)) {
+      extraAdminEmails = snap.data().emails
+        .map((e) => String(e || "").trim().toLowerCase())
+        .filter(Boolean);
+    } else {
+      extraAdminEmails = [];
+    }
+  } catch {
+    extraAdminEmails = [];
+  }
+}
+
 document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const errEl = document.getElementById("loginError");
   errEl.classList.add("hidden");
 
-  if (!ADMIN_EMAILS.includes(email)) {
+  await loadExtraAdminEmailsOnce();
+  if (!isAuthorizedAdminEmail(email)) {
     errEl.textContent = "Not an authorized admin email.";
     return errEl.classList.remove("hidden");
   }
@@ -578,7 +764,10 @@ document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) 
 });
 
 onAuthStateChanged(auth, async (user) => {
-  if (user && ADMIN_EMAILS.includes((user.email || "").toLowerCase())) {
+  if (user) {
+    await loadExtraAdminEmailsOnce();
+  }
+  if (user && isAuthorizedAdminEmail(user.email)) {
     currentAdmin = user;
     document.getElementById("loginGate")?.classList.add("hidden");
     document.getElementById("adminApp")?.classList.remove("hidden");
@@ -588,8 +777,10 @@ onAuthStateChanged(auth, async (user) => {
       ? snap.data()
       : { displayName: "Rehan", username: "admin", email: user.email, bio: "", avatar: "" };
 
+    restoreSidebarState();
     renderAdminProfileUI();
-    switchTab(getInitialTab(), { persist: true, keepScroll: true });
+    renderAdminEmailsList();
+    switchTab(getInitialTab(), { persist: true, keepScroll: true, isInit: true });
 
     if (!listenersStarted) {
       startListeners();
@@ -597,6 +788,9 @@ onAuthStateChanged(auth, async (user) => {
     }
     refreshIcons();
   } else {
+    if (user) {
+      await signOut(auth).catch(() => {});
+    }
     currentAdmin = null;
     document.getElementById("adminApp")?.classList.add("hidden");
     document.getElementById("loginGate")?.classList.remove("hidden");
@@ -617,11 +811,11 @@ function renderAdminProfileUI() {
   document.getElementById("profileDisplayName").value = adminProfile.displayName || "";
   document.getElementById("profileUsername").value = adminProfile.username || "";
   document.getElementById("profileBio").value = adminProfile.bio || "";
-  document.getElementById("profileEmailReadonly").value = adminProfile.email || currentAdmin.email;
+  document.getElementById("profileEmailReadonly").value = currentAdmin?.email || adminProfile.email || "";
 }
 
 /* ==========================================================================
-   7. CIRCULAR PROFILE PHOTO CROPPER (REUSED FOR SETTINGS & SOCIAL LINKS)
+   7. CIRCULAR PROFILE PHOTO CROPPER
    ========================================================================== */
 const cropCanvas = document.getElementById("cropCanvas");
 const cropCtx = cropCanvas ? cropCanvas.getContext("2d") : null;
@@ -789,7 +983,6 @@ document.getElementById("cropApplyBtn")?.addEventListener("click", () => {
   if (typeof cb === "function") cb(dataUrl);
 });
 
-// Hook Settings Account avatar upload to Cropper
 document.getElementById("profileAvatarFile")?.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -827,9 +1020,25 @@ document.getElementById("adminProfileForm")?.addEventListener("submit", async (e
    ========================================================================== */
 function startListeners() {
   onSnapshot(doc(db, "site_config", "customize"), (s) => {
-    customizeConfig = s.exists() ? { ...DEFAULT_CUSTOMIZE, ...s.data() } : { ...DEFAULT_CUSTOMIZE };
+    const raw = s.exists() ? s.data() : {};
+    customizeConfig = {
+      ...DEFAULT_CUSTOMIZE,
+      ...raw,
+      tabNames: { ...DEFAULT_TAB_LABELS, ...(raw.tabNames || {}) }
+    };
+    maxUploadKb = Math.min(950, Math.max(100, Number(customizeConfig.maxUploadKb) || 700));
+    updateUploadLimitLabels();
     fillCustomizeForm(customizeConfig);
+    fillSettingsCustomizeForm(customizeConfig);
     applyAdminCustomize(customizeConfig);
+  });
+
+  onSnapshot(doc(db, "site_config", "admin_access"), (s) => {
+    extraAdminEmails = (s.exists() && Array.isArray(s.data().emails))
+      ? s.data().emails.map((e) => String(e || "").trim().toLowerCase()).filter(Boolean)
+      : [];
+    renderAdminEmailsList();
+    renderUsersTable();
   });
 
   onSnapshot(doc(db, "site_config", "social_profile"), (s) => {
@@ -938,16 +1147,19 @@ function updateSidebarBadges() {
 }
 
 /* ==========================================================================
-   9. DASHBOARD (9 KPI CARDS + % TRENDS + TRAFFIC CHART + RECENT ACTIVITY)
+   9. DASHBOARD (9 KPI CARDS + WORKING DATE RANGE + TRAFFIC CHART + ACTIVITY)
    ========================================================================== */
-document.getElementById("dashDateRangeSelect")?.addEventListener("change", renderDashboard);
+const dashRangeEl = document.getElementById("dashDateRangeSelect");
+if (dashRangeEl) {
+  ["change", "input"].forEach((ev) => dashRangeEl.addEventListener(ev, renderDashboard));
+}
 
 function computeTrendText(curr, prev, fallbackText) {
   if (prev > 0) {
     const pct = (((curr - prev) / prev) * 100).toFixed(1);
     const up = curr >= prev;
     return {
-      text: `${up ? "↑" : "↓"} ${Math.abs(pct)}% vs prev`,
+      text: `${up ? "↑" : "↓"} ${Math.abs(Number(pct))}% vs prev`,
       cls: up ? "up" : "down"
     };
   }
@@ -987,65 +1199,62 @@ function renderDashboard() {
 
   function addCountry(target, mapObj, fields) {
     Object.entries(mapObj || {}).forEach(([country, stats]) => {
-      const addVal = fields.reduce((acc, f) => acc + (stats?.[f] || 0), 0);
+      const addVal = fields.reduce((acc, f) => acc + Number(stats?.[f] || 0), 0);
       if (addVal > 0) target[country] = (target[country] || 0) + addVal;
     });
   }
 
   if (isLifetime) {
-    visitors = siteTotals.visitors || 0;
-    downloads = siteTotals.downloads || 0;
-    productClicks = siteTotals.productClicks || allProducts.reduce((a, p) => a + (p.clicks || 0), 0);
-    socialClicks = socialTotals.clicks || allSocialLinks.reduce((a, l) => a + (l.clicks || 0), 0);
-    socialViews = socialTotals.views || 0;
+    visitors = Number(siteTotals.visitors || 0);
+    downloads = Number(siteTotals.downloads || 0);
+    productClicks = Number(siteTotals.productClicks || allProducts.reduce((a, p) => a + Number(p.clicks || 0), 0));
+    socialClicks = Number(socialTotals.clicks || allSocialLinks.reduce((a, l) => a + Number(l.clicks || 0), 0));
+    socialViews = Number(socialTotals.views || 0);
 
     addCountry(countryMap, siteTotals.countries, ["visitors", "downloads", "productClicks"]);
     addCountry(countryMap, socialTotals.countries, ["views", "clicks"]);
 
-    // Build chart from available daily records
     siteDailyList.forEach((d) => {
       const key = d.date || d.id;
-      trafficByDay[key] = (trafficByDay[key] || 0) + (d.visitors || 0);
+      trafficByDay[key] = (trafficByDay[key] || 0) + Number(d.visitors || 0);
     });
     socialDailyList.forEach((d) => {
       const key = d.date || d.id;
-      trafficByDay[key] = (trafficByDay[key] || 0) + (d.views || 0);
+      trafficByDay[key] = (trafficByDay[key] || 0) + Number(d.views || 0);
     });
   } else {
     siteDailyList.forEach((d) => {
       const day = d.date || d.id;
       if (day >= currCutoff) {
-        visitors += d.visitors || 0;
-        downloads += d.downloads || 0;
-        productClicks += d.productClicks || 0;
-        trafficByDay[day] = (trafficByDay[day] || 0) + (d.visitors || 0);
+        visitors += Number(d.visitors || 0);
+        downloads += Number(d.downloads || 0);
+        productClicks += Number(d.productClicks || 0);
+        trafficByDay[day] = (trafficByDay[day] || 0) + Number(d.visitors || 0);
         addCountry(countryMap, d.countries, ["visitors", "downloads", "productClicks"]);
       } else if (day >= prevCutoff && day < currCutoff) {
-        prevVisitors += d.visitors || 0;
-        prevDownloads += d.downloads || 0;
-        prevProdClicks += d.productClicks || 0;
+        prevVisitors += Number(d.visitors || 0);
+        prevDownloads += Number(d.downloads || 0);
+        prevProdClicks += Number(d.productClicks || 0);
       }
     });
 
     socialDailyList.forEach((d) => {
       const day = d.date || d.id;
       if (day >= currCutoff) {
-        socialClicks += d.clicks || 0;
-        socialViews += d.views || 0;
-        trafficByDay[day] = (trafficByDay[day] || 0) + (d.views || 0);
+        socialClicks += Number(d.clicks || 0);
+        socialViews += Number(d.views || 0);
+        trafficByDay[day] = (trafficByDay[day] || 0) + Number(d.views || 0);
         addCountry(countryMap, d.countries, ["views", "clicks"]);
       } else if (day >= prevCutoff && day < currCutoff) {
-        prevSocialClicks += d.clicks || 0;
+        prevSocialClicks += Number(d.clicks || 0);
       }
     });
   }
 
-  // Fallback if visitors counter hasn't logged yet
   if (visitors === 0 && socialViews > 0) visitors = socialViews;
 
-  // Content counts (date-filtered for posts/users/pngs/mods or total)
-  const inRange = (iso) => isLifetime || !iso || iso.slice(0, 10) >= currCutoff;
-  const inPrevRange = (iso) => !isLifetime && iso && iso.slice(0, 10) >= prevCutoff && iso.slice(0, 10) < currCutoff;
+  const inRange = (iso) => isLifetime || (iso && String(iso).slice(0, 10) >= currCutoff);
+  const inPrevRange = (iso) => !isLifetime && iso && String(iso).slice(0, 10) >= prevCutoff && String(iso).slice(0, 10) < currCutoff;
 
   const commPosts = allUploads.filter((u) => u.type === "Community");
   const pngItems = allUploads.filter((u) => u.type === "PNG");
@@ -1060,32 +1269,31 @@ function renderDashboard() {
 
   const pngsCurr = pngItems.filter((u) => inRange(u.createdAt)).length;
   const modsCurr = allMods.filter((m) => inRange(m.createdAt)).length;
-  const totalModViews = allMods.reduce((acc, m) => acc + (m.views || 0), 0);
+  const totalModViews = allMods.reduce((acc, m) => acc + Number(m.views || 0), 0);
 
   const sortedCountries = Object.entries(countryMap).sort((a, b) => b[1] - a[1]);
   const topCountry = sortedCountries.length ? sortedCountries[0][0].replace(/_/g, " ") : "—";
 
-  // Populate 9 KPI Cards
   document.getElementById("dashVisitors").textContent = formatNumber(visitors);
-  setDashTrend("dashVisitorsSub", isLifetime ? { text: "All time", cls: "" } : computeTrendText(visitors, prevVisitors, "0 in range"));
+  setDashTrend("dashVisitorsSub", isLifetime ? { text: "All time", cls: "" } : computeTrendText(visitors, prevVisitors, `Last ${days}d`));
 
-  document.getElementById("dashUsers").textContent = formatNumber(usersCount);
-  setDashTrend("dashUsersSub", isLifetime ? { text: `${bannedCount} banned`, cls: "" } : computeTrendText(newUsersCurr, newUsersPrev, `${bannedCount} banned`));
+  document.getElementById("dashUsers").textContent = formatNumber(isLifetime ? usersCount : newUsersCurr || usersCount);
+  setDashTrend("dashUsersSub", isLifetime ? { text: `${bannedCount} banned`, cls: "" } : computeTrendText(newUsersCurr, newUsersPrev, `${formatNumber(usersCount)} total`));
 
   document.getElementById("dashDownloads").textContent = formatNumber(downloads);
-  setDashTrend("dashDownloadsSub", isLifetime ? { text: "Mods & PNGs", cls: "" } : computeTrendText(downloads, prevDownloads, "Mods & PNGs"));
+  setDashTrend("dashDownloadsSub", isLifetime ? { text: "All time", cls: "" } : computeTrendText(downloads, prevDownloads, "Mods & PNGs"));
 
   document.getElementById("dashPosts").textContent = formatNumber(isLifetime ? commPosts.length : postsCurr);
   setDashTrend("dashPostsSub", isLifetime ? { text: "Total posts", cls: "" } : computeTrendText(postsCurr, postsPrev, `${commPosts.length} total`));
 
-  document.getElementById("dashPngs").textContent = formatNumber(pngItems.length);
-  setDashTrend("dashPngsSub", { text: isLifetime ? "Published" : `+${pngsCurr} in range`, cls: pngsCurr > 0 ? "up" : "" });
+  document.getElementById("dashPngs").textContent = formatNumber(isLifetime ? pngItems.length : pngsCurr);
+  setDashTrend("dashPngsSub", { text: isLifetime ? "Published" : `${pngItems.length} total`, cls: pngsCurr > 0 ? "up" : "" });
 
-  document.getElementById("dashMods").textContent = formatNumber(allMods.length);
-  setDashTrend("dashModsSub", { text: isLifetime ? `${formatNumber(totalModViews)} views` : `+${modsCurr} · ${formatNumber(totalModViews)}v`, cls: modsCurr > 0 ? "up" : "" });
+  document.getElementById("dashMods").textContent = formatNumber(isLifetime ? allMods.length : modsCurr);
+  setDashTrend("dashModsSub", { text: isLifetime ? `${formatNumber(totalModViews)} views` : `${allMods.length} total · ${formatNumber(totalModViews)}v`, cls: modsCurr > 0 ? "up" : "" });
 
   document.getElementById("dashProductClicks").textContent = formatNumber(productClicks);
-  setDashTrend("dashProductClicksSub", isLifetime ? { text: "Affiliate Buy", cls: "" } : computeTrendText(productClicks, prevProdClicks, "Affiliate Buy"));
+  setDashTrend("dashProductClicksSub", isLifetime ? { text: "All time", cls: "" } : computeTrendText(productClicks, prevProdClicks, "Affiliate Buy"));
 
   document.getElementById("dashSocialClicks").textContent = formatNumber(socialClicks);
   setDashTrend("dashSocialClicksSub", isLifetime ? { text: `${formatNumber(socialViews)} bio views`, cls: "" } : computeTrendText(socialClicks, prevSocialClicks, "Social Links"));
@@ -1093,7 +1301,6 @@ function renderDashboard() {
   document.getElementById("dashTopCountry").textContent = topCountry;
   setDashTrend("dashTopCountrySub", { text: sortedCountries.length ? `${formatNumber(sortedCountries[0][1])} hits` : "No data yet", cls: "" });
 
-  // Traffic Chart + Highlight Cards
   document.getElementById("dashTrafficValue").textContent = formatNumber(visitors);
   renderDashTrafficChart(trafficByDay, isLifetime ? 14 : Math.min(days, 30));
 
@@ -1129,7 +1336,6 @@ function renderDashTrafficChart(dayMap, fallbackDays) {
 
   let keys = Object.keys(dayMap).sort();
   if (!keys.length) {
-    // Build empty zero-baseline timeline so chart still looks clean
     const count = Math.max(7, Math.min(fallbackDays || 14, 14));
     keys = Array.from({ length: count }, (_, i) =>
       new Date(Date.now() - (count - 1 - i) * 86400000).toISOString().slice(0, 10)
@@ -1182,7 +1388,8 @@ function getActivityIcon(action) {
   if (a.includes("community") || a.includes("post")) return "message-square";
   if (a.includes("social") || a.includes("link")) return "link";
   if (a.includes("newsletter")) return "mail";
-  if (a.includes("customize") || a.includes("theme")) return "paintbrush";
+  if (a.includes("customize") || a.includes("theme") || a.includes("tab")) return "paintbrush";
+  if (a.includes("backup") || a.includes("restore") || a.includes("admin")) return "shield-check";
   return "activity";
 }
 
@@ -1210,7 +1417,7 @@ function renderDashboardActivity() {
 }
 
 /* ==========================================================================
-   10. CUSTOMIZE TAB (TAB ICON, TAB NAME, BG PHOTO & THEME COLOURS)
+   10. CUSTOMIZE TAB (THEME, TAB ICON/NAME, BG PHOTO, COLORS)
    ========================================================================== */
 const COLOR_FIELDS = [
   { id: "custAccentColor", key: "accentColor" },
@@ -1240,7 +1447,6 @@ function hexToRgba(hex, alpha = 0.14) {
   return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
 }
 
-// Sync color pickers with hex text inputs
 COLOR_FIELDS.forEach(({ id }) => {
   const picker = document.getElementById(id);
   const hexIn = document.getElementById(`${id}Hex`);
@@ -1282,7 +1488,7 @@ document.getElementById("custClearFaviconBtn")?.addEventListener("click", () => 
   document.getElementById("custFaviconPreview").src = "images.jpeg";
 });
 
-bindImageFileInput("custBgFile", "custBgFileName", 700, (dataUrl) => {
+bindImageFileInput("custBgFile", "custBgFileName", () => maxUploadKb, (dataUrl) => {
   custBgDataUrl = dataUrl;
   custBgRemoved = false;
   const prev = document.getElementById("custBgPreview");
@@ -1436,7 +1642,11 @@ document.getElementById("customizeForm")?.addEventListener("submit", async (e) =
 
 document.getElementById("custResetBtn")?.addEventListener("click", async () => {
   if (!window.confirm("Reset tab icon, name, background photo, and all colors back to default?")) return;
-  await setDoc(doc(db, "site_config", "customize"), { ...DEFAULT_CUSTOMIZE });
+  await setDoc(doc(db, "site_config", "customize"), {
+    ...DEFAULT_CUSTOMIZE,
+    maxUploadKb: customizeConfig.maxUploadKb || 700,
+    tabNames: customizeConfig.tabNames || { ...DEFAULT_TAB_LABELS }
+  });
   custFaviconDataUrl = "";
   custBgDataUrl = "";
   custFaviconRemoved = false;
@@ -1446,7 +1656,363 @@ document.getElementById("custResetBtn")?.addEventListener("click", async () => {
 });
 
 /* ==========================================================================
-   11. UPLOAD DROPDOWN & SOCIAL LINKS STUDIO MODAL
+   11. SETTINGS -> CUSTOMIZE (TAB NAMES + MAX UPLOAD SIZE)
+   ========================================================================== */
+function fillSettingsCustomizeForm(cfg) {
+  const names = cfg.tabNames || {};
+  TAB_LABEL_INPUT_MAP.forEach(({ id, key }) => {
+    const el = document.getElementById(id);
+    if (el) el.value = names[key] || DEFAULT_TAB_LABELS[key];
+  });
+  const kb = Math.min(950, Math.max(100, Number(cfg.maxUploadKb) || 700));
+  const kbInput = document.getElementById("custMaxUploadKb");
+  const preset = document.getElementById("custMaxUploadPreset");
+  if (kbInput) kbInput.value = String(kb);
+  if (preset) preset.value = ["300", "500", "700", "950"].includes(String(kb)) ? String(kb) : "";
+}
+
+document.getElementById("custMaxUploadPreset")?.addEventListener("change", (e) => {
+  if (!e.target.value) return;
+  const kbInput = document.getElementById("custMaxUploadKb");
+  if (kbInput) kbInput.value = e.target.value;
+});
+
+document.getElementById("settingsCustomizeForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const tabNames = {};
+  TAB_LABEL_INPUT_MAP.forEach(({ id, key }) => {
+    const val = document.getElementById(id)?.value.trim() || "";
+    tabNames[key] = val || DEFAULT_TAB_LABELS[key];
+  });
+  const rawKb = Number(document.getElementById("custMaxUploadKb")?.value || 700);
+  const clampedKb = Math.min(950, Math.max(100, Math.round(rawKb)));
+
+  await setDoc(doc(db, "site_config", "customize"), { tabNames, maxUploadKb: clampedKb }, { merge: true });
+  maxUploadKb = clampedKb;
+  updateUploadLimitLabels();
+  await logAdminAction("Tabs & Upload Limit Updated", `Max ${clampedKb}KB`);
+  showToast("Website tab names & upload limit saved live!");
+});
+
+document.getElementById("resetTabCustomizeBtn")?.addEventListener("click", async () => {
+  if (!window.confirm("Reset all Main Website tab names and upload limit back to defaults (700KB)?")) return;
+  await setDoc(
+    doc(db, "site_config", "customize"),
+    { tabNames: { ...DEFAULT_TAB_LABELS }, maxUploadKb: 700 },
+    { merge: true }
+  );
+  await logAdminAction("Tab Names Reset", "Defaults restored (700KB)");
+  showToast("Tab names & upload limit reset!");
+});
+
+/* ==========================================================================
+   12. SETTINGS -> DATA & PRIVACY (SEPARATE BACKUPS, RESTORE, AUTH, ADMINS)
+   ========================================================================== */
+function triggerJsonDownload(filename, payloadObj) {
+  const blob = new Blob([JSON.stringify(payloadObj, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+// 1) Download Main Website Data
+document.getElementById("exportMainSiteBtn")?.addEventListener("click", () => {
+  const day = new Date().toISOString().slice(0, 10);
+  triggerJsonDownload(`mh-main-website-backup-${day}.json`, {
+    backupType: "main_site",
+    exportedAt: new Date().toISOString(),
+    data: {
+      mods: allMods,
+      uploads: allUploads,
+      products: allProducts,
+      polls: allPolls,
+      social_links: allSocialLinks,
+      site_config: {
+        main: siteConfig,
+        customize: customizeConfig,
+        social_profile: socialProfile
+      }
+    }
+  });
+  logAdminAction("Main Site Backup", "Exported JSON");
+  showToast("Main Website backup downloaded!");
+});
+
+// 2) Download Admin Panel Data
+document.getElementById("exportAdminDataBtn")?.addEventListener("click", () => {
+  const day = new Date().toISOString().slice(0, 10);
+  triggerJsonDownload(`mh-admin-panel-backup-${day}.json`, {
+    backupType: "admin_panel",
+    exportedAt: new Date().toISOString(),
+    data: {
+      admin_logs: allLogs,
+      newsletter_subscribers: allSubscribers,
+      social_daily_stats: socialDailyList,
+      site_daily_stats: siteDailyList,
+      site_config: {
+        social_totals: socialTotals,
+        site_totals: siteTotals,
+        admin_access: { emails: extraAdminEmails },
+        customize: customizeConfig,
+        main: siteConfig
+      }
+    }
+  });
+  logAdminAction("Admin Backup", "Exported JSON");
+  showToast("Admin Panel backup downloaded!");
+});
+
+// 3) Download Users Data
+document.getElementById("exportUsersBtn")?.addEventListener("click", () => {
+  const day = new Date().toISOString().slice(0, 10);
+  triggerJsonDownload(`mh-users-backup-${day}.json`, {
+    backupType: "users",
+    exportedAt: new Date().toISOString(),
+    data: {
+      users: allUsers
+    }
+  });
+  logAdminAction("Users Backup", `${allUsers.length} users exported`);
+  showToast(`Users backup downloaded (${allUsers.length} users)!`);
+});
+
+// Restore JSON backup into Firestore
+document.getElementById("importBackupFile")?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  document.getElementById("importBackupFileName").textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    pendingRestoreJsonText = String(ev.target.result || "");
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById("restoreBackupBtn")?.addEventListener("click", async () => {
+  const statusEl = document.getElementById("restoreStatusMsg");
+  if (!pendingRestoreJsonText) {
+    return showInlineStatus(statusEl, "Please select a backup JSON file first.", "error");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(pendingRestoreJsonText);
+  } catch {
+    return showInlineStatus(statusEl, "Invalid JSON file format.", "error");
+  }
+
+  if (!window.confirm("Restore this backup into Firebase Firestore? Matching IDs will be merged/updated.")) {
+    return;
+  }
+
+  const restoreBtn = document.getElementById("restoreBackupBtn");
+  restoreBtn.disabled = true;
+  showInlineStatus(statusEl, "Restoring data to Firebase...", "success");
+
+  let restoredCount = 0;
+  let failedCount = 0;
+
+  async function restoreCollection(colName, items) {
+    if (!Array.isArray(items)) return;
+    for (const item of items) {
+      if (!item || typeof item !== "object") continue;
+      const { id, ...fields } = item;
+      try {
+        if (id && typeof id === "string") {
+          await setDoc(doc(db, colName, id), fields, { merge: true });
+        } else {
+          await addDoc(collection(db, colName), fields);
+        }
+        restoredCount++;
+      } catch {
+        failedCount++;
+      }
+    }
+  }
+
+  try {
+    // Support both new structured { data: { ... } } and legacy flat backups
+    const src = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+
+    await restoreCollection("mods", src.mods);
+    await restoreCollection("uploads", src.uploads);
+    await restoreCollection("products", src.products);
+    await restoreCollection("polls", src.polls);
+    await restoreCollection("users", src.users);
+    await restoreCollection("social_links", src.social_links || src.socialLinks);
+    await restoreCollection("newsletter_subscribers", src.newsletter_subscribers || src.subscribers);
+    await restoreCollection("admin_logs", src.admin_logs);
+    await restoreCollection("social_daily_stats", src.social_daily_stats);
+    await restoreCollection("site_daily_stats", src.site_daily_stats);
+
+    const cfgObj = src.site_config && typeof src.site_config === "object" ? src.site_config : {};
+    for (const [docId, docData] of Object.entries(cfgObj)) {
+      if (docData && typeof docData === "object") {
+        try {
+          await setDoc(doc(db, "site_config", docId), docData, { merge: true });
+          restoredCount++;
+        } catch {
+          failedCount++;
+        }
+      }
+    }
+
+    // Legacy flat config fallbacks
+    if (src.siteConfig && typeof src.siteConfig === "object") {
+      await setDoc(doc(db, "site_config", "main"), src.siteConfig, { merge: true });
+      restoredCount++;
+    }
+    if (src.customizeConfig && typeof src.customizeConfig === "object") {
+      await setDoc(doc(db, "site_config", "customize"), src.customizeConfig, { merge: true });
+      restoredCount++;
+    }
+    if (src.socialProfile && typeof src.socialProfile === "object") {
+      await setDoc(doc(db, "site_config", "social_profile"), src.socialProfile, { merge: true });
+      restoredCount++;
+    }
+
+    pendingRestoreJsonText = "";
+    document.getElementById("importBackupFile").value = "";
+    document.getElementById("importBackupFileName").textContent = "No backup file selected";
+
+    await logAdminAction("Backup Restored", `${restoredCount} docs restored`);
+    showInlineStatus(
+      statusEl,
+      `Done! Restored ${restoredCount} document(s)${failedCount ? ` (${failedCount} skipped)` : ""}.`,
+      "success"
+    );
+    showToast("Backup restored to Firebase!");
+  } catch (err) {
+    showInlineStatus(statusEl, `Restore failed: ${err.message}`, "error");
+  } finally {
+    restoreBtn.disabled = false;
+  }
+});
+
+// Change Firebase Admin Email (uses verifyBeforeUpdateEmail for Email Enumeration Protection)
+document.getElementById("adminChangeEmailForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const statusEl = document.getElementById("adminEmailStatusMsg");
+  const curPass = document.getElementById("adminCurrentPassForEmail").value;
+  const newEmail = document.getElementById("adminNewEmail").value.trim().toLowerCase();
+
+  if (!auth.currentUser) return showInlineStatus(statusEl, "Please sign in again.", "error");
+  if (newEmail === (auth.currentUser.email || "").toLowerCase()) {
+    return showInlineStatus(statusEl, "That is already your current email.", "error");
+  }
+
+  try {
+    const cred = EmailAuthProvider.credential(auth.currentUser.email, curPass);
+    await reauthenticateWithCredential(auth.currentUser, cred);
+
+    // Pre-authorize the new email in admin_access so user won't get locked out after verifying
+    if (!isAuthorizedAdminEmail(newEmail)) {
+      const updated = Array.from(new Set([...extraAdminEmails, newEmail]));
+      await setDoc(doc(db, "site_config", "admin_access"), { emails: updated }, { merge: true });
+    }
+
+    await verifyBeforeUpdateEmail(auth.currentUser, newEmail);
+    e.target.reset();
+    await logAdminAction("Admin Email Change Requested", newEmail);
+    showInlineStatus(
+      statusEl,
+      `Verification link sent to ${newEmail}. Click the link in that inbox to finish updating your login email.`,
+      "success"
+    );
+  } catch (err) {
+    showInlineStatus(statusEl, err.message, "error");
+  }
+});
+
+// Change Firebase Admin Password
+document.getElementById("adminChangePassForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const statusEl = document.getElementById("adminPassStatusMsg");
+  const curPass = document.getElementById("adminCurrentPassForPass").value;
+  const newPass = document.getElementById("adminNewPass").value;
+  const confirmPass = document.getElementById("adminConfirmNewPass").value;
+
+  if (newPass !== confirmPass) {
+    return showInlineStatus(statusEl, "New passwords do not match.", "error");
+  }
+  if (!auth.currentUser) return showInlineStatus(statusEl, "Please sign in again.", "error");
+
+  try {
+    const cred = EmailAuthProvider.credential(auth.currentUser.email, curPass);
+    await reauthenticateWithCredential(auth.currentUser, cred);
+    await updatePassword(auth.currentUser, newPass);
+    e.target.reset();
+    await logAdminAction("Admin Password Changed", auth.currentUser.email);
+    showInlineStatus(statusEl, "Password updated successfully!", "success");
+    showToast("Password updated!");
+  } catch (err) {
+    showInlineStatus(statusEl, err.message, "error");
+  }
+});
+
+// Manage Admin Access Emails
+function renderAdminEmailsList() {
+  const listEl = document.getElementById("adminEmailsList");
+  if (!listEl) return;
+
+  const combined = [
+    ...PRIMARY_ADMIN_EMAILS.map((email) => ({ email, primary: true })),
+    ...extraAdminEmails
+      .filter((email) => !PRIMARY_ADMIN_EMAILS.includes(email))
+      .map((email) => ({ email, primary: false }))
+  ];
+
+  listEl.innerHTML = "";
+  combined.forEach(({ email, primary }) => {
+    const row = document.createElement("div");
+    row.className = "admin-email-row";
+    row.innerHTML = `
+      <span class="email-text">${escapeHtml(email)}</span>
+      ${primary
+        ? `<span class="badge success">Primary Owner</span>`
+        : `<button type="button" class="btn-icon-sm danger remove-admin-btn"><i data-lucide="trash-2"></i> Remove</button>`}
+    `;
+    const rmBtn = row.querySelector(".remove-admin-btn");
+    if (rmBtn) {
+      rmBtn.addEventListener("click", async () => {
+        if (currentAdmin && currentAdmin.email?.toLowerCase() === email) {
+          return showToast("You cannot remove your own currently signed-in admin access.");
+        }
+        if (!window.confirm(`Remove admin access for ${email}?`)) return;
+        const nextList = extraAdminEmails.filter((x) => x !== email);
+        await setDoc(doc(db, "site_config", "admin_access"), { emails: nextList }, { merge: true });
+        await logAdminAction("Admin Access Removed", email);
+        showToast("Admin access removed.");
+      });
+    }
+    listEl.appendChild(row);
+  });
+  refreshIcons();
+}
+
+document.getElementById("addAdminEmailForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("newAdminEmailInput");
+  const email = input.value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return showToast("Please enter a valid email address.");
+  }
+  if (isAuthorizedAdminEmail(email)) {
+    return showToast("This email already has admin access.");
+  }
+  const nextList = Array.from(new Set([...extraAdminEmails, email]));
+  await setDoc(doc(db, "site_config", "admin_access"), { emails: nextList }, { merge: true });
+  input.value = "";
+  await logAdminAction("Admin Access Granted", email);
+  showToast(`Granted admin access to ${email}!`);
+});
+
+/* ==========================================================================
+   13. UPLOAD DROPDOWN & SOCIAL LINKS STUDIO MODAL
    ========================================================================== */
 function switchSlStudioModalTab(tabName) {
   document.querySelectorAll("[data-sl-modal-tab]").forEach((btn) => {
@@ -1470,7 +2036,6 @@ function openSocialLinksStudioModal(defaultTab = "addlink") {
 
 document.getElementById("dashOpenSocialModalBtn")?.addEventListener("click", () => openSocialLinksStudioModal("addlink"));
 
-// Topbar Upload Dropdown items
 document.querySelectorAll("[data-open-upload]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const type = btn.dataset.openUpload;
@@ -1480,17 +2045,23 @@ document.querySelectorAll("[data-open-upload]").forEach((btn) => {
       document.getElementById("modForm")?.reset();
       document.getElementById("modThumbFileName").textContent = "No file";
       document.getElementById("modModalHeading").textContent = "Upload Mod";
+      document.getElementById("modSubmitBtn").textContent = "Publish Live";
       openModal("modUploadModal");
     } else if (type === "png") {
       editingPngId = null;
       pngThumbDataUrl = "";
       document.getElementById("pngUploadForm")?.reset();
       document.getElementById("pngThumbFileName").textContent = "No PNG chosen";
+      document.getElementById("pngModalHeading").textContent = "Upload Minecraft PNG";
+      document.getElementById("pngSubmitBtn").textContent = "Publish PNG";
       openModal("pngUploadModal");
     } else if (type === "community") {
+      editingCommId = null;
       commThumbDataUrl = "";
       document.getElementById("commUploadForm")?.reset();
       document.getElementById("commThumbFileName").textContent = "No photo chosen";
+      document.getElementById("commModalHeading").textContent = "Upload Community Post";
+      document.getElementById("commSubmitBtn").textContent = "Publish Post";
       openModal("communityUploadModal");
     } else if (type === "product") {
       editingProductId = null;
@@ -1514,8 +2085,7 @@ document.querySelectorAll("[data-open-upload]").forEach((btn) => {
   });
 });
 
-// Social Link custom icon file
-bindImageFileInput("slLinkCustomIconFile", "slLinkCustomIconFileName", 400, (dataUrl) => {
+bindImageFileInput("slLinkCustomIconFile", "slLinkCustomIconFileName", () => Math.min(maxUploadKb, 400), (dataUrl) => {
   slCustomIconDataUrl = dataUrl;
 });
 
@@ -1575,7 +2145,6 @@ document.getElementById("socialLinkForm")?.addEventListener("submit", async (e) 
   closeModal("socialLinksStudioModal", true);
 });
 
-// Social Links Profile Photo -> Circular Cropper
 document.getElementById("slAvatarFile")?.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -1645,7 +2214,6 @@ document.getElementById("slProfileForm")?.addEventListener("submit", async (e) =
   closeModal("socialLinksStudioModal", true);
 });
 
-// Drag & Drop + Up/Down Reorder
 let dragSrcIndex = null;
 
 async function persistSocialLinksOrder(reordered) {
@@ -1746,7 +2314,6 @@ function renderAdminSocialLinksList() {
   });
 }
 
-// Live Mobile Preview (mirrors Beacons.ai alignment, font & text alignment)
 function renderLiveMobilePreview() {
   const screen = document.getElementById("prevPhoneScreen");
   const card = document.getElementById("prevProfileCard");
@@ -1784,7 +2351,6 @@ function renderLiveMobilePreview() {
     : `<p class="muted-text" style="text-align:center;">No visible links</p>`;
 }
 
-// QR Code Modal
 document.getElementById("openQrModalBtn")?.addEventListener("click", () => {
   const qrUrl = `${PUBLIC_SITE_URL}#sociallinks`;
   const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrUrl)}`;
@@ -1799,9 +2365,12 @@ document.getElementById("copyBioUrlBtn")?.addEventListener("click", () => {
 });
 
 /* ==========================================================================
-   12. SOCIAL LINKS ANALYTICS & NEWSLETTER SUBSCRIBERS
+   14. SOCIAL LINKS ANALYTICS (WORKING DATE RANGE) & NEWSLETTER SUBSCRIBERS
    ========================================================================== */
-document.getElementById("slDateRangeSelect")?.addEventListener("change", renderSocialAnalytics);
+const slRangeEl = document.getElementById("slDateRangeSelect");
+if (slRangeEl) {
+  ["change", "input"].forEach((ev) => slRangeEl.addEventListener(ev, renderSocialAnalytics));
+}
 
 function renderSocialAnalytics() {
   const rangeEl = document.getElementById("slDateRangeSelect");
@@ -1811,29 +2380,29 @@ function renderSocialAnalytics() {
   const countryMap = {}, stateMap = {}, perLinkMap = {};
 
   if (range === "lifetime") {
-    views = socialTotals.views || 0;
-    clicks = socialTotals.clicks || 0;
+    views = Number(socialTotals.views || 0);
+    clicks = Number(socialTotals.clicks || 0);
     Object.assign(countryMap, socialTotals.countries || {});
     Object.assign(stateMap, socialTotals.states || {});
-    allSocialLinks.forEach((l) => { perLinkMap[l.id] = l.clicks || 0; });
+    allSocialLinks.forEach((l) => { perLinkMap[l.id] = Number(l.clicks || 0); });
   } else {
     const days = Number(range);
     const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
     socialDailyList.filter((d) => (d.date || d.id) >= cutoff).forEach((d) => {
-      views += d.views || 0;
-      clicks += d.clicks || 0;
+      views += Number(d.views || 0);
+      clicks += Number(d.clicks || 0);
       Object.entries(d.countries || {}).forEach(([k, v]) => {
         countryMap[k] = countryMap[k] || { views: 0, clicks: 0 };
-        countryMap[k].views += v.views || 0;
-        countryMap[k].clicks += v.clicks || 0;
+        countryMap[k].views += Number(v.views || 0);
+        countryMap[k].clicks += Number(v.clicks || 0);
       });
       Object.entries(d.states || {}).forEach(([k, v]) => {
         stateMap[k] = stateMap[k] || { views: 0, clicks: 0 };
-        stateMap[k].views += v.views || 0;
-        stateMap[k].clicks += v.clicks || 0;
+        stateMap[k].views += Number(v.views || 0);
+        stateMap[k].clicks += Number(v.clicks || 0);
       });
       Object.entries(d.linkClicks || {}).forEach(([lid, c]) => {
-        perLinkMap[lid] = (perLinkMap[lid] || 0) + (c || 0);
+        perLinkMap[lid] = (perLinkMap[lid] || 0) + Number(c || 0);
       });
     });
   }
@@ -1863,7 +2432,7 @@ function renderSocialAnalytics() {
     (a, b) => ((b[1].views || 0) + (b[1].clicks || 0)) - ((a[1].views || 0) + (a[1].clicks || 0))
   );
   renderGeoBars("slStateBars", sortedStates.slice(0, 5));
-  renderTrendSvgChart();
+  renderTrendSvgChart(range);
 }
 
 function renderGeoBars(containerId, entries) {
@@ -1881,20 +2450,26 @@ function renderGeoBars(containerId, entries) {
   }).join("");
 }
 
-function renderTrendSvgChart() {
+function renderTrendSvgChart(range = "30") {
   const box = document.getElementById("slTrendChartBox");
   if (!box) return;
-  const sorted = [...socialDailyList].sort((a, b) => (a.date || a.id).localeCompare(b.date || b.id)).slice(-14);
-  if (!sorted.length) {
+  const isLife = range === "lifetime";
+  const cutoff = isLife ? "" : new Date(Date.now() - Number(range) * 86400000).toISOString().slice(0, 10);
+  const filtered = socialDailyList
+    .filter((d) => isLife || (d.date || d.id) >= cutoff)
+    .sort((a, b) => (a.date || a.id).localeCompare(b.date || b.id))
+    .slice(-30);
+
+  if (!filtered.length) {
     box.innerHTML = `<p class="muted-text" style="padding:20px;text-align:center;">Visit the Social Links tab on your main site to generate live analytics!</p>`;
     return;
   }
   const w = 640, h = 170, pad = 24;
-  const maxY = Math.max(...sorted.map((d) => Math.max(d.views || 0, d.clicks || 0)), 5);
-  const stepX = sorted.length > 1 ? (w - pad * 2) / (sorted.length - 1) : 0;
+  const maxY = Math.max(...filtered.map((d) => Math.max(d.views || 0, d.clicks || 0)), 5);
+  const stepX = filtered.length > 1 ? (w - pad * 2) / (filtered.length - 1) : 0;
 
-  const viewPts = sorted.map((d, i) => `${pad + i * stepX},${h - pad - ((d.views || 0) / maxY) * (h - pad * 2)}`).join(" ");
-  const clickPts = sorted.map((d, i) => `${pad + i * stepX},${h - pad - ((d.clicks || 0) / maxY) * (h - pad * 2)}`).join(" ");
+  const viewPts = filtered.map((d, i) => `${pad + i * stepX},${h - pad - ((d.views || 0) / maxY) * (h - pad * 2)}`).join(" ");
+  const clickPts = filtered.map((d, i) => `${pad + i * stepX},${h - pad - ((d.clicks || 0) / maxY) * (h - pad * 2)}`).join(" ");
 
   box.innerHTML = `
     <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:170px;">
@@ -1993,9 +2568,9 @@ document.getElementById("slSendNewsletterForm")?.addEventListener("submit", asyn
 });
 
 /* ==========================================================================
-   13. MODS MANAGER
+   15. MODS MANAGER (HIDDEN HASHTAGS: SEARCHABLE + EDIT-ONLY)
    ========================================================================== */
-bindImageFileInput("modThumbFile", "modThumbFileName", 700, (dataUrl) => {
+bindImageFileInput("modThumbFile", "modThumbFileName", () => maxUploadKb, (dataUrl) => {
   modThumbDataUrl = dataUrl;
 });
 
@@ -2012,6 +2587,7 @@ document.getElementById("modForm")?.addEventListener("submit", async (e) => {
     version: document.getElementById("modVersion").value.trim(),
     modrinthUrl: document.getElementById("modrinthUrl").value.trim(),
     curseforgeUrl: document.getElementById("curseforgeUrl").value.trim(),
+    hashtags: document.getElementById("modHashtagsInput").value.trim(),
     thumb: modThumbDataUrl || thumbUrl || (editingModId ? (existing?.thumb || "") : ""),
     authorId: currentAdmin.uid,
     author: adminProfile?.displayName || "Admin"
@@ -2045,10 +2621,14 @@ function renderModsGrid() {
   const g = document.getElementById("modsAdminGrid");
   if (!g) return;
   g.innerHTML = "";
-  const term = (document.getElementById("searchMods")?.value || "").trim().toLowerCase();
+  const term = document.getElementById("searchMods")?.value || "";
   const ed = document.getElementById("filterModEdition")?.value || "ALL";
 
-  const list = allMods.filter((m) => (ed === "ALL" || (m.edition || "Java") === ed) && (m.title || "").toLowerCase().includes(term));
+  const list = allMods.filter((m) => {
+    if (ed !== "ALL" && (m.edition || "Java") !== ed) return false;
+    return matchesHiddenSearch(term, [m.title, m.subtitle, m.version, m.hashtags]);
+  });
+
   if (!list.length) {
     g.innerHTML = `<p class="muted-text" style="grid-column:1/-1;text-align:center;padding:24px;">No mods found.</p>`;
     return;
@@ -2057,6 +2637,7 @@ function renderModsGrid() {
   list.forEach((m) => {
     const c = document.createElement("div");
     c.className = "item-card";
+    // Hashtags deliberately NOT rendered on card
     c.innerHTML = `
       <div class="item-thumb">${isSafeImgSrc(m.thumb) ? `<img src="${escapeHtml(m.thumb)}" alt="${escapeHtml(m.title)}" />` : `<i data-lucide="blocks"></i>`}</div>
       <div class="item-body">
@@ -2064,7 +2645,7 @@ function renderModsGrid() {
         <div class="item-sub">${escapeHtml(m.version || "")} · ${formatNumber(m.views || 0)} views</div>
         <div class="item-actions">
           <button type="button" class="btn-icon-sm star-btn ${m.featured ? "starred" : ""}" title="Feature"><i data-lucide="star"></i></button>
-          <button type="button" class="btn-icon-sm edit-btn" title="Edit"><i data-lucide="pencil"></i></button>
+          <button type="button" class="btn-icon-sm edit-btn" title="Edit"><i data-lucide="pencil"></i> Edit</button>
           <button type="button" class="btn-icon-sm danger del-btn" title="Delete"><i data-lucide="trash-2"></i></button>
         </div>
       </div>
@@ -2079,9 +2660,11 @@ function renderModsGrid() {
       document.getElementById("modVersion").value = m.version || "";
       document.getElementById("modrinthUrl").value = m.modrinthUrl || "";
       document.getElementById("curseforgeUrl").value = m.curseforgeUrl || "";
+      document.getElementById("modHashtagsInput").value = m.hashtags || "";
       document.getElementById("modThumbUrl").value = (m.thumb || "").startsWith("http") ? m.thumb : "";
       document.getElementById("modThumbFileName").textContent = m.thumb ? "Existing image" : "No file";
       document.getElementById("modModalHeading").textContent = "Edit Mod";
+      document.getElementById("modSubmitBtn").textContent = "Update Mod";
       openModal("modUploadModal");
     });
     c.querySelector(".del-btn").addEventListener("click", async () => {
@@ -2095,9 +2678,9 @@ function renderModsGrid() {
 }
 
 /* ==========================================================================
-   14. MINECRAFT PNGS SECTION (HIDDEN HASHTAGS + EDIT/DELETE)
+   16. MINECRAFT PNGS SECTION (HIDDEN HASHTAGS: SEARCHABLE + EDIT-ONLY)
    ========================================================================== */
-bindImageFileInput("pngThumbFile", "pngThumbFileName", 700, (dataUrl) => {
+bindImageFileInput("pngThumbFile", "pngThumbFileName", () => maxUploadKb, (dataUrl) => {
   pngThumbDataUrl = dataUrl;
 });
 
@@ -2143,12 +2726,11 @@ function renderPngsGrid() {
   const g = document.getElementById("pngsAdminGrid");
   if (!g) return;
   g.innerHTML = "";
-  const term = (document.getElementById("searchPngsAdmin")?.value || "").trim().toLowerCase().replace(/^#/, "");
+  const term = document.getElementById("searchPngsAdmin")?.value || "";
 
   const list = allUploads.filter((u) => {
     if (u.type !== "PNG") return false;
-    if (!term) return true;
-    return `${u.title || ""} ${u.hashtags || ""}`.toLowerCase().includes(term);
+    return matchesHiddenSearch(term, [u.title, u.hashtags]);
   });
 
   if (!list.length) {
@@ -2159,11 +2741,12 @@ function renderPngsGrid() {
   list.forEach((item) => {
     const c = document.createElement("div");
     c.className = "item-card";
+    // Hashtags deliberately NOT rendered on card — visible only inside Edit modal
     c.innerHTML = `
       <div class="item-thumb">${isSafeImgSrc(item.thumb) ? `<img src="${escapeHtml(item.thumb)}" alt="${escapeHtml(item.title)}" />` : `<i data-lucide="image"></i>`}</div>
       <div class="item-body">
         <div class="item-title">${escapeHtml(item.title)}</div>
-        <div class="item-sub">${item.hashtags ? escapeHtml(item.hashtags) : "No hidden hashtags"}</div>
+        <div class="item-sub">PNG · by ${escapeHtml(item.author || "Admin")}</div>
         <div class="item-actions">
           <button type="button" class="btn-icon-sm edit-btn"><i data-lucide="pencil"></i> Edit</button>
           <button type="button" class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button>
@@ -2173,6 +2756,8 @@ function renderPngsGrid() {
     c.querySelector(".edit-btn").addEventListener("click", () => {
       editingPngId = item.id;
       pngThumbDataUrl = "";
+      document.getElementById("pngModalHeading").textContent = "Edit Minecraft PNG";
+      document.getElementById("pngSubmitBtn").textContent = "Update PNG";
       document.getElementById("pngTitleInput").value = item.title || "";
       document.getElementById("pngHashtagsInput").value = item.hashtags || "";
       document.getElementById("pngThumbUrl").value = (item.thumb || "").startsWith("http") ? item.thumb : "";
@@ -2190,35 +2775,48 @@ function renderPngsGrid() {
 }
 
 /* ==========================================================================
-   15. COMMUNITY POSTS SECTION
+   17. COMMUNITY POSTS SECTION (EDIT + DELETE + HIDDEN HASHTAGS)
    ========================================================================== */
-bindImageFileInput("commThumbFile", "commThumbFileName", 700, (dataUrl) => {
+bindImageFileInput("commThumbFile", "commThumbFileName", () => maxUploadKb, (dataUrl) => {
   commThumbDataUrl = dataUrl;
 });
 
 document.getElementById("commUploadForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!commThumbDataUrl) return showToast("Please select a photo first.");
   const title = document.getElementById("commTitleInput").value.trim();
+  const description = document.getElementById("commDescInput").value.trim();
+  const hashtags = document.getElementById("commHashtagsInput").value.trim();
+  const urlVal = document.getElementById("commThumbUrl").value.trim();
+  const existing = editingCommId ? allUploads.find((x) => x.id === editingCommId) : null;
+  const thumb = commThumbDataUrl || urlVal || (editingCommId ? (existing?.thumb || "") : "");
 
-  await addDoc(collection(db, "uploads"), {
-    type: "Community",
-    title,
-    description: document.getElementById("commDescInput").value.trim(),
-    hashtags: document.getElementById("commHashtagsInput").value.trim(),
-    thumb: commThumbDataUrl,
-    authorId: currentAdmin.uid,
-    author: adminProfile?.displayName || "Admin",
-    isOwner: true,
-    likes: [],
-    comments: [],
-    createdAt: new Date().toISOString()
-  });
+  if (!thumb) return showToast("Please select a photo or paste an image URL.");
 
+  if (editingCommId) {
+    await updateDoc(doc(db, "uploads", editingCommId), { title, description, hashtags, thumb });
+    await logAdminAction("Community Post Edited", title);
+    showToast("Community Post updated live!");
+  } else {
+    await addDoc(collection(db, "uploads"), {
+      type: "Community",
+      title,
+      description,
+      hashtags,
+      thumb,
+      authorId: currentAdmin.uid,
+      author: adminProfile?.displayName || "Admin",
+      isOwner: true,
+      likes: [],
+      comments: [],
+      createdAt: new Date().toISOString()
+    });
+    await logAdminAction("Community Post Published", title);
+    showToast("Community Post published live!");
+  }
+
+  editingCommId = null;
   commThumbDataUrl = "";
-  await logAdminAction("Community Post Published", title);
   closeModal("communityUploadModal", true);
-  showToast("Community Post published live!");
 });
 
 document.getElementById("searchCommunityAdmin")?.addEventListener("input", renderCommunityGrid);
@@ -2227,12 +2825,11 @@ function renderCommunityGrid() {
   const g = document.getElementById("communityAdminGrid");
   if (!g) return;
   g.innerHTML = "";
-  const term = (document.getElementById("searchCommunityAdmin")?.value || "").trim().toLowerCase();
+  const term = document.getElementById("searchCommunityAdmin")?.value || "";
 
   const list = allUploads.filter((u) => {
     if (u.type !== "Community") return false;
-    if (!term) return true;
-    return `${u.title || ""} ${u.author || ""} ${u.hashtags || ""}`.toLowerCase().includes(term);
+    return matchesHiddenSearch(term, [u.title, u.description, u.author, u.hashtags]);
   });
 
   if (!list.length) {
@@ -2243,14 +2840,30 @@ function renderCommunityGrid() {
   list.forEach((item) => {
     const c = document.createElement("div");
     c.className = "item-card";
+    // Hashtags deliberately NOT shown on card
     c.innerHTML = `
       <div class="item-thumb">${isSafeImgSrc(item.thumb) ? `<img src="${escapeHtml(item.thumb)}" alt="${escapeHtml(item.title)}" />` : `<i data-lucide="camera"></i>`}</div>
       <div class="item-body">
         <div class="item-title">${escapeHtml(item.title)}</div>
         <div class="item-sub">by ${escapeHtml(item.author || "User")} · ${(item.likes || []).length} likes · ${(item.comments || []).length} comments</div>
-        <div class="item-actions"><button type="button" class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button></div>
+        <div class="item-actions">
+          <button type="button" class="btn-icon-sm edit-btn"><i data-lucide="pencil"></i> Edit</button>
+          <button type="button" class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button>
+        </div>
       </div>
     `;
+    c.querySelector(".edit-btn").addEventListener("click", () => {
+      editingCommId = item.id;
+      commThumbDataUrl = "";
+      document.getElementById("commModalHeading").textContent = "Edit Community Post";
+      document.getElementById("commSubmitBtn").textContent = "Update Post";
+      document.getElementById("commTitleInput").value = item.title || "";
+      document.getElementById("commDescInput").value = item.description || "";
+      document.getElementById("commHashtagsInput").value = item.hashtags || "";
+      document.getElementById("commThumbUrl").value = (item.thumb || "").startsWith("http") ? item.thumb : "";
+      document.getElementById("commThumbFileName").textContent = item.thumb ? "Existing photo" : "No photo chosen";
+      openModal("communityUploadModal");
+    });
     c.querySelector(".del-btn").addEventListener("click", async () => {
       if (!window.confirm(`Delete post "${item.title}"?`)) return;
       await deleteDoc(doc(db, "uploads", item.id));
@@ -2262,9 +2875,34 @@ function renderCommunityGrid() {
 }
 
 /* ==========================================================================
-   16. PRODUCTS MANAGER (CUT/MRP PRICE + ACTUAL PRICE + DESCRIPTION + EDIT)
+   18. PRODUCTS MANAGER (AUTO ₹ ON ENTER/BLUR/SUBMIT + -65% + HIDDEN HASHTAGS)
    ========================================================================== */
-bindImageFileInput("prodThumbFile", "prodThumbFileName", 700, (dataUrl) => {
+function attachAutoRupeeFormatter(inputId) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  const format = () => {
+    if (el.value.trim()) el.value = ensureRupeeSymbol(el.value);
+  };
+  el.addEventListener("blur", format);
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") format();
+  });
+}
+
+attachAutoRupeeFormatter("prodOrigPrice");
+attachAutoRupeeFormatter("prodPrice");
+
+const discIn = document.getElementById("prodDiscountPercent");
+discIn?.addEventListener("blur", () => {
+  if (discIn.value.trim()) discIn.value = normalizeDiscountInput(discIn.value);
+});
+discIn?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && discIn.value.trim()) {
+    discIn.value = normalizeDiscountInput(discIn.value);
+  }
+});
+
+bindImageFileInput("prodThumbFile", "prodThumbFileName", () => maxUploadKb, (dataUrl) => {
   prodThumbDataUrl = dataUrl;
 });
 
@@ -2274,6 +2912,14 @@ document.getElementById("productForm")?.addEventListener("submit", async (e) => 
   const url = document.getElementById("prodUrl").value.trim();
   if (!isSafeUrl(url)) return showToast("Please enter a valid affiliate URL.");
 
+  const origPrice = ensureRupeeSymbol(document.getElementById("prodOrigPrice").value);
+  const actualPrice = ensureRupeeSymbol(document.getElementById("prodPrice").value);
+  const manualDisc = normalizeDiscountInput(document.getElementById("prodDiscountPercent").value);
+
+  document.getElementById("prodOrigPrice").value = origPrice;
+  document.getElementById("prodPrice").value = actualPrice;
+  document.getElementById("prodDiscountPercent").value = manualDisc;
+
   const existing = editingProductId ? allProducts.find((x) => x.id === editingProductId) : null;
   const thumbUrl = document.getElementById("prodThumbUrl").value.trim();
 
@@ -2281,8 +2927,10 @@ document.getElementById("productForm")?.addEventListener("submit", async (e) => 
     type: "Product",
     title,
     description: document.getElementById("prodDesc").value.trim(),
-    originalPrice: document.getElementById("prodOrigPrice").value.trim(),
-    price: document.getElementById("prodPrice").value.trim(),
+    originalPrice: origPrice,
+    price: actualPrice,
+    discountPercent: manualDisc,
+    hashtags: document.getElementById("prodHashtagsInput").value.trim(),
     url,
     thumb: prodThumbDataUrl || thumbUrl || (editingProductId ? (existing?.thumb || "") : "")
   };
@@ -2313,23 +2961,35 @@ function renderProductsGrid() {
   const g = document.getElementById("productsAdminGrid");
   if (!g) return;
   g.innerHTML = "";
-  const term = (document.getElementById("searchProductsAdmin")?.value || "").trim().toLowerCase();
+  const term = document.getElementById("searchProductsAdmin")?.value || "";
 
-  const list = allProducts.filter((p) => !term || `${p.title || ""} ${p.price || ""}`.toLowerCase().includes(term));
+  const list = allProducts.filter((p) => {
+    return matchesHiddenSearch(term, [p.title, p.description, p.price, p.hashtags]);
+  });
+
   if (!list.length) {
     g.innerHTML = `<p class="muted-text" style="grid-column:1/-1;text-align:center;padding:24px;">No products found.</p>`;
     return;
   }
 
   list.forEach((p) => {
-    const orig = p.originalPrice ? `<span style="text-decoration:line-through;opacity:0.65;margin-right:6px;">${escapeHtml(p.originalPrice)}</span>` : "";
+    const origFormatted = ensureRupeeSymbol(p.originalPrice || p.cutPrice || "");
+    const nowFormatted = ensureRupeeSymbol(p.price || "");
+    const discBadge = getEffectiveDiscountBadge(p.discountPercent || p.discount || "", origFormatted, nowFormatted);
+
     const c = document.createElement("div");
     c.className = "item-card";
+    // Hashtags deliberately hidden on card
     c.innerHTML = `
       <div class="item-thumb" style="background:#fff;">${isSafeImgSrc(p.thumb) ? `<img src="${escapeHtml(p.thumb)}" alt="${escapeHtml(p.title)}" />` : `<i data-lucide="shopping-bag" style="color:#0f172a;"></i>`}</div>
       <div class="item-body">
         <div class="item-title">${escapeHtml(p.title)}</div>
-        <div class="item-sub">${orig}<strong style="color:var(--accent);">${escapeHtml(p.price || "")}</strong> · ${formatNumber(p.clicks || 0)} clicks</div>
+        <div class="admin-price-line">
+          ${origFormatted ? `<span class="admin-price-orig">${escapeHtml(origFormatted)}</span>` : ""}
+          ${nowFormatted ? `<span class="admin-price-now">${escapeHtml(nowFormatted)}</span>` : ""}
+          ${discBadge ? `<span class="admin-discount-pill">${escapeHtml(discBadge)}</span>` : ""}
+        </div>
+        <div class="item-sub">${formatNumber(p.clicks || 0)} buy clicks</div>
         <div class="item-actions">
           <button type="button" class="btn-icon-sm edit-btn"><i data-lucide="pencil"></i> Edit</button>
           <button type="button" class="btn-icon-sm danger del-btn"><i data-lucide="trash-2"></i> Delete</button>
@@ -2345,6 +3005,8 @@ function renderProductsGrid() {
       document.getElementById("prodDesc").value = p.description || "";
       document.getElementById("prodOrigPrice").value = p.originalPrice || "";
       document.getElementById("prodPrice").value = p.price || "";
+      document.getElementById("prodDiscountPercent").value = p.discountPercent || p.discount || "";
+      document.getElementById("prodHashtagsInput").value = p.hashtags || "";
       document.getElementById("prodUrl").value = p.url || "";
       document.getElementById("prodThumbUrl").value = (p.thumb || "").startsWith("http") ? p.thumb : "";
       document.getElementById("prodThumbFileName").textContent = p.thumb ? "Existing image" : "No file";
@@ -2361,14 +3023,14 @@ function renderProductsGrid() {
 }
 
 /* ==========================================================================
-   17. POLLS, USERS, SITE CONTROL, BACKUP & LOGS
+   19. POLLS, USERS, SITE CONTROL & LOGS
    ========================================================================== */
 document.getElementById("pollType")?.addEventListener("change", (e) => {
   document.getElementById("pollImagesWrap")?.classList.toggle("hidden", e.target.value !== "image");
 });
 
-bindImageFileInput("pollOpt1File", "pollOpt1Name", 500, (dataUrl) => { pollOpt1ImgUrl = dataUrl; });
-bindImageFileInput("pollOpt2File", "pollOpt2Name", 500, (dataUrl) => { pollOpt2ImgUrl = dataUrl; });
+bindImageFileInput("pollOpt1File", "pollOpt1Name", () => Math.min(maxUploadKb, 500), (dataUrl) => { pollOpt1ImgUrl = dataUrl; });
+bindImageFileInput("pollOpt2File", "pollOpt2Name", () => Math.min(maxUploadKb, 500), (dataUrl) => { pollOpt2ImgUrl = dataUrl; });
 
 document.getElementById("pollForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -2433,13 +3095,13 @@ function renderUsersTable() {
     .filter((u) => `${u.displayName || ""} ${u.username || ""} ${u.email || ""}`.toLowerCase().includes(term))
     .forEach((u) => {
       const tr = document.createElement("tr");
-      const isAdm = ADMIN_EMAILS.includes((u.email || "").toLowerCase());
+      const isAdm = isAuthorizedAdminEmail(u.email);
       tr.innerHTML = `
         <td><strong>${escapeHtml(u.displayName || u.username)}</strong></td>
         <td>@${escapeHtml(u.username || "")}</td>
         <td>${escapeHtml(u.email || "")}</td>
         <td><span class="badge ${u.banned ? "danger" : "success"}">${u.banned ? "Banned" : "Active"}</span></td>
-        <td>${isAdm ? `<span class="badge">Owner</span>` : `<button type="button" class="btn-icon-sm ban-btn">${u.banned ? "Unban" : "Ban"}</button>`}</td>
+        <td>${isAdm ? `<span class="badge">Admin</span>` : `<button type="button" class="btn-icon-sm ban-btn">${u.banned ? "Unban" : "Ban"}</button>`}</td>
       `;
       const banBtn = tr.querySelector(".ban-btn");
       if (banBtn) {
@@ -2467,29 +3129,6 @@ document.getElementById("siteControlForm")?.addEventListener("submit", async (e)
   );
   await logAdminAction("Site Controls Updated", "Banner / Maintenance");
   showToast("Site controls saved!");
-});
-
-document.getElementById("quickBackupBtn")?.addEventListener("click", () => {
-  const backup = {
-    exportedAt: new Date().toISOString(),
-    customizeConfig,
-    socialProfile,
-    socialLinks: allSocialLinks,
-    subscribers: allSubscribers,
-    mods: allMods,
-    uploads: allUploads,
-    products: allProducts,
-    polls: allPolls,
-    users: allUsers,
-    siteConfig,
-    siteTotals,
-    socialTotals
-  };
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
-  a.download = `mh-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  showToast("JSON backup exported!");
 });
 
 function renderLogs() {
