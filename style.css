@@ -100,7 +100,6 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
-/* Ensure native select dropdown options stay readable in Dark & Light modes */
 select option {
   background: var(--bg-surface);
   color: var(--text-main);
@@ -139,7 +138,7 @@ img {
   pointer-events: none;
 }
 
-/* ========== 4. OWNER BADGES & CUSTOM FILE UPLOAD BUTTONS ========== */
+/* ========== 4. VERIFIED BLUE TICK & CUSTOM FILE UPLOAD BUTTONS ========== */
 .name-with-badges {
   display: flex;
   align-items: center;
@@ -147,32 +146,16 @@ img {
   flex-wrap: wrap;
 }
 
-.owner-badges {
+.verified-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .blue-tick {
   flex-shrink: 0;
-}
-
-.owner-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: linear-gradient(135deg, #f59e0b, #ef4444);
-  color: #fff;
-  font-size: 0.66rem;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 999px;
-  letter-spacing: 0.04em;
-}
-
-.owner-pill svg {
-  width: 11px;
-  height: 11px;
+  display: block;
 }
 
 .custom-file-wrap {
@@ -184,6 +167,7 @@ img {
   padding: 6px 10px;
   border-radius: 9px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .custom-file-btn {
@@ -221,6 +205,7 @@ img {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+  flex: 1;
 }
 
 /* ========== 5. LOGIN GATE ========== */
@@ -239,7 +224,7 @@ img {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 28px 24px;
+  padding: 28px 22px;
   text-align: center;
   box-shadow: var(--shadow);
 }
@@ -305,7 +290,7 @@ img {
   color: var(--text-main);
   padding: 11px 12px 11px 38px;
   border-radius: 10px;
-  font-size: 0.94rem;
+  font-size: 16px;
   outline: none;
 }
 
@@ -358,6 +343,7 @@ img {
 
 .sidebar {
   width: var(--sidebar-width);
+  max-width: 82vw;
   background: var(--bg-surface);
   border-right: 1px solid var(--border);
   display: flex;
@@ -450,6 +436,7 @@ img {
   text-decoration: none;
   text-align: left;
   user-select: none;
+  min-width: 0;
 }
 
 .nav-item svg {
@@ -489,7 +476,6 @@ img {
   color: var(--accent-text);
 }
 
-/* Desktop sidebar collapse persistence */
 @media (min-width: 821px) {
   body.sidebar-collapsed .sidebar {
     transform: translateX(-100%);
@@ -499,7 +485,7 @@ img {
   }
 }
 
-/* ========== 7. TOP NAVBAR & DROPDOWNS ========== */
+/* ========== 7. TOP NAVBAR & DROPDOWNS (MOBILE SAFE) ========== */
 .workspace {
   flex: 1;
   margin-left: var(--sidebar-width);
@@ -507,14 +493,16 @@ img {
   flex-direction: column;
   min-width: 0;
   width: 100%;
+  max-width: 100%;
   transition: margin-left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .topbar {
   height: var(--topbar-height);
+  width: 100%;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
-  padding: 0 16px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -527,29 +515,30 @@ img {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .page-title {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
@@ -570,14 +559,15 @@ img {
 .live-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: var(--success-soft);
   color: var(--success);
-  padding: 5px 10px;
+  padding: 5px 9px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .live-dot {
@@ -589,6 +579,7 @@ img {
 
 .dropdown {
   position: relative;
+  flex-shrink: 0;
 }
 
 .btn-upload {
@@ -601,8 +592,9 @@ img {
   padding: 8px 12px;
   border-radius: 10px;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .btn-upload:hover {
@@ -614,10 +606,9 @@ img {
   height: 16px;
 }
 
-/* Circular Profile Avatar */
 .profile-btn {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 2px solid var(--accent);
   background: var(--accent-soft);
@@ -642,7 +633,8 @@ img {
   position: absolute;
   right: 0;
   top: calc(100% + 10px);
-  min-width: 195px;
+  min-width: 190px;
+  max-width: calc(100vw - 16px);
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -697,7 +689,7 @@ img {
 
 /* ========== 8. MAIN CONTENT, BUTTONS & GENERIC PANELS ========== */
 .content {
-  padding: 20px 18px 84px;
+  padding: 18px 14px 84px;
   max-width: 1220px;
   width: 100%;
   margin: 0 auto;
@@ -718,7 +710,7 @@ img {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: 15px;
   margin-bottom: 16px;
   min-width: 0;
 }
@@ -748,7 +740,7 @@ img {
   border: none;
   border-radius: 9px;
   padding: 9px 14px;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -834,7 +826,7 @@ img {
 }
 
 .dash-title {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   font-weight: 800;
   line-height: 1.15;
   margin-bottom: 4px;
@@ -899,7 +891,6 @@ img {
   padding-right: 12px;
 }
 
-/* 9 KPI Cards: 3 per row on Desktop & Mobile */
 .dash-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -981,12 +972,6 @@ img {
 .stat-trend.up { color: var(--success); }
 .stat-trend.down { color: var(--danger); }
 
-.stat-foot {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-/* Website Traffic Chart Card */
 .dash-traffic-card {
   border-radius: 16px;
 }
@@ -1020,7 +1005,6 @@ img {
   margin-top: 6px;
 }
 
-/* Split Highlight Cards */
 .dash-split-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1043,7 +1027,6 @@ img {
   word-break: break-word;
 }
 
-/* Recent Activity List */
 .dash-activity-list {
   display: flex;
   flex-direction: column;
@@ -1340,7 +1323,6 @@ img {
   flex-wrap: wrap;
 }
 
-/* Live Mobile Preview Phone */
 .sl-preview-phone {
   background: var(--bg-surface);
   border: 2px solid var(--border);
@@ -1455,25 +1437,10 @@ img {
   font-weight: 700;
 }
 
-.sl-prev-profile.align-left .sl-prev-top {
-  flex-direction: row;
-  text-align: left;
-  align-items: center;
-}
-.sl-prev-profile.align-left .sl-prev-name-row,
-.sl-prev-profile.align-left .sl-prev-icons {
-  justify-content: flex-start;
-}
-
-.sl-prev-profile.align-right .sl-prev-top {
-  flex-direction: row-reverse;
-  text-align: right;
-  align-items: center;
-}
-.sl-prev-profile.align-right .sl-prev-name-row,
-.sl-prev-profile.align-right .sl-prev-icons {
-  justify-content: flex-end;
-}
+.sl-prev-profile.align-left .sl-prev-top { flex-direction: row; text-align: left; align-items: center; }
+.sl-prev-profile.align-left .sl-prev-name-row, .sl-prev-profile.align-left .sl-prev-icons { justify-content: flex-start; }
+.sl-prev-profile.align-right .sl-prev-top { flex-direction: row-reverse; text-align: right; align-items: center; }
+.sl-prev-profile.align-right .sl-prev-name-row, .sl-prev-profile.align-right .sl-prev-icons { justify-content: flex-end; }
 
 .sl-prev-links {
   display: flex;
@@ -1494,14 +1461,8 @@ img {
   gap: 8px;
 }
 
-.sl-prev-link-item.text-center span:first-child {
-  flex: 1;
-  text-align: center;
-}
-.sl-prev-link-item.text-right span:first-child {
-  flex: 1;
-  text-align: right;
-}
+.sl-prev-link-item.text-center span:first-child { flex: 1; text-align: center; }
+.sl-prev-link-item.text-right span:first-child { flex: 1; text-align: right; }
 
 .sl-prev-nl {
   background: var(--bg-surface);
@@ -1580,7 +1541,7 @@ img {
   border-radius: 999px;
 }
 
-/* ========== 13. CUSTOMIZE TAB (TAB ID, HOME HUB, COLORS & PRODUCTS BANNER) ========== */
+/* ========== 13. CUSTOMIZE TAB & 20 USER FEATURES CONTROL LIST ========== */
 .cust-sub-heading {
   font-size: 0.92rem;
   font-weight: 800;
@@ -1704,7 +1665,67 @@ img {
   outline: none;
 }
 
-/* ========== 14. MANAGER CARDS GRID (MODS, PNGS, COMMUNITY, PRODUCTS, POLLS) ========== */
+/* User Features Master Control Matrix */
+.features-ctrl-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.features-ctrl-head span:first-child {
+  text-align: left;
+}
+
+.features-ctrl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.feature-ctrl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  gap: 10px;
+  align-items: center;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.feature-ctrl-meta strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--heading-color);
+}
+
+.feature-ctrl-meta span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.feature-ctrl-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.feature-ctrl-dash {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+/* ========== 14. MANAGER CARDS GRID ========== */
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
@@ -1769,7 +1790,6 @@ img {
   flex-wrap: wrap;
 }
 
-/* Product price line inside Admin cards (mirrors custom colors) */
 .admin-price-line {
   display: flex;
   align-items: baseline;
@@ -2174,10 +2194,9 @@ img {
   display: block;
 }
 
-/* Canvas Profile Cropper */
 .crop-stage {
-  width: 260px;
-  height: 260px;
+  width: min(260px, 100%);
+  aspect-ratio: 1 / 1;
   margin: 0 auto 14px;
   border-radius: 14px;
   overflow: hidden;
@@ -2293,7 +2312,7 @@ img {
     margin-left: 0;
   }
   .content {
-    padding: 16px 12px 84px;
+    padding: 14px 10px 84px;
   }
   .settings-layout {
     grid-template-columns: 1fr;
@@ -2301,29 +2320,36 @@ img {
   .settings-nav {
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .settings-nav::-webkit-scrollbar {
+    display: none;
   }
   .form-row-2 {
     grid-template-columns: 1fr;
   }
-  .form-row-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .form-row-3,
   .cust-cat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .features-ctrl-head,
+  .feature-ctrl-row {
+    grid-template-columns: minmax(0, 1fr) 68px 68px;
+    gap: 6px;
+    padding: 9px 8px;
+  }
 }
 
-/* Mobile Dashboard 3 Cards Per Row + Compact Layout */
 @media (max-width: 640px) {
   .dash-title {
-    font-size: 1.55rem;
+    font-size: 1.5rem;
   }
   .dash-stats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 7px;
   }
   .dash-kpi-card {
-    padding: 10px 8px;
+    padding: 9px 7px;
     border-radius: 11px;
     gap: 4px;
   }
@@ -2337,16 +2363,16 @@ img {
     height: 13px;
   }
   .dash-kpi-card .stat-label {
-    font-size: 0.67rem;
+    font-size: 0.66rem;
   }
   .dash-kpi-card .stat-value {
-    font-size: 1.15rem;
+    font-size: 1.12rem;
   }
   .dash-kpi-card .stat-value.dash-value-text {
-    font-size: 0.86rem;
+    font-size: 0.84rem;
   }
   .dash-kpi-card .stat-trend {
-    font-size: 0.62rem;
+    font-size: 0.61rem;
   }
   .dash-split-grid {
     gap: 10px;
@@ -2371,15 +2397,36 @@ img {
 
 @media (max-width: 520px) {
   .topbar {
-    padding: 0 10px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .topbar-left {
     gap: 6px;
   }
+  .page-title {
+    font-size: 0.92rem;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .live-pill {
+    padding: 4px 7px;
+  }
+  .live-text,
   .live-clock,
   .upload-btn-text {
     display: none;
   }
   .btn-upload {
-    padding: 8px 9px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .profile-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.84rem;
   }
   .mobile-safe-table th,
   .mobile-safe-table td {
