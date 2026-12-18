@@ -3,7 +3,7 @@
    Dark & Light Theme | Sidebar Persist | Mobile WebView Safe | 3x3 KPI Grid
    ========================================================================== */
 
-/* ========== 1. THEME VARIABLES & NATIVE CONTROL COLOR SCHEME ========== */
+/* ========== 1. THEME VARIABLES & CUSTOMIZABLE PRODUCT PRICE COLORS ========== */
 :root {
   color-scheme: dark;
   --bg-body: #14161a;
@@ -27,6 +27,13 @@
   --danger: #ef4444;
   --danger-hover: #dc2626;
   --danger-soft: rgba(239, 68, 68, 0.12);
+
+  /* Product Price Colours (Overridable live from Customize) */
+  --prod-price-color: var(--accent);
+  --prod-orig-color: var(--text-muted);
+  --prod-discount-color: var(--success);
+  --prod-discount-bg: var(--success-soft);
+
   --radius: 12px;
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   --sidebar-width: 255px;
@@ -204,6 +211,7 @@ img {
 .custom-file-btn svg {
   width: 15px;
   height: 15px;
+  flex-shrink: 0;
 }
 
 .custom-file-name {
@@ -730,6 +738,7 @@ img {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .btn-primary,
@@ -747,6 +756,15 @@ img {
   gap: 7px;
   cursor: pointer;
   text-decoration: none;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.btn-primary svg,
+.btn-secondary svg,
+.btn-danger svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .full-width {
@@ -786,6 +804,12 @@ img {
 .btn-icon-sm {
   padding: 6px 9px;
   font-size: 0.78rem;
+}
+
+.btn-icon-sm svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .btn-icon-sm:disabled {
@@ -1556,7 +1580,30 @@ img {
   border-radius: 999px;
 }
 
-/* ========== 13. CUSTOMIZE TAB (TAB ICON, BG PHOTO & COLOR PICKERS) ========== */
+/* ========== 13. CUSTOMIZE TAB (TAB ID, HOME HUB, COLORS & PRODUCTS BANNER) ========== */
+.cust-sub-heading {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--heading-color);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.cust-sub-heading svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.cust-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 10px;
+}
+
 .cust-preview-row {
   display: flex;
   align-items: center;
@@ -1722,7 +1769,7 @@ img {
   flex-wrap: wrap;
 }
 
-/* Product discount pill inside admin cards */
+/* Product price line inside Admin cards (mirrors custom colors) */
 .admin-price-line {
   display: flex;
   align-items: baseline;
@@ -1734,14 +1781,14 @@ img {
 
 .admin-price-orig {
   font-size: 0.76rem;
-  color: var(--text-muted);
+  color: var(--prod-orig-color);
   text-decoration: line-through;
 }
 
 .admin-price-now {
   font-size: 0.92rem;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--prod-price-color);
 }
 
 .admin-discount-pill {
@@ -1749,8 +1796,8 @@ img {
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 999px;
-  background: var(--success-soft);
-  color: var(--success);
+  background: var(--prod-discount-bg);
+  color: var(--prod-discount-color);
 }
 
 /* ========== 15. SETTINGS, DATA & PRIVACY & ADMIN ACCESS LIST ========== */
@@ -1821,7 +1868,6 @@ img {
   line-height: 1.45;
 }
 
-/* Sub-boxes inside Data & Privacy and Settings -> Customize */
 .sub-box {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
@@ -2262,6 +2308,9 @@ img {
   .form-row-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .cust-cat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Mobile Dashboard 3 Cards Per Row + Compact Layout */
@@ -2308,7 +2357,8 @@ img {
   .dash-big-val {
     font-size: 1.3rem;
   }
-  .form-row-3 {
+  .form-row-3,
+  .cust-cat-grid {
     grid-template-columns: 1fr;
   }
   .form-group input,
