@@ -11,19 +11,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;600;700;800&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
 
-  <!-- ========== ICONS & STYLESHEET ========== -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- ========== ICONS (DEFERRED SO LOGIN NEVER BLOCKS ON MOBILE) & CSS ========== -->
+  <script src="https://unpkg.com/lucide@latest" defer></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- ========== RESTORE SIDEBAR STATE BEFORE PAINT (NO FLICKER ON REFRESH) ========== -->
+  <!-- ========== RESTORE SIDEBAR STATE BEFORE PAINT (DESKTOP ONLY ON REFRESH) ========== -->
   <script>
     (function () {
       var saved = localStorage.getItem("mh_admin_sidebar_open");
-      if (saved === "1") {
-        document.body.classList.add("sidebar-open");
-      } else if (saved === "0") {
-        document.body.classList.add("sidebar-collapsed");
+      if (window.innerWidth > 820) {
+        if (saved === "0") document.body.classList.add("sidebar-collapsed");
       }
     })();
   </script>
@@ -42,15 +40,15 @@
       <form id="adminLoginForm" class="login-form">
         <div class="input-group">
           <i data-lucide="mail" class="input-icon"></i>
-          <input type="email" id="loginEmail" placeholder="Admin Email" required />
+          <input type="email" id="loginEmail" placeholder="Admin Email" autocomplete="email" required />
         </div>
         <div class="input-group">
           <i data-lucide="lock" class="input-icon"></i>
-          <input type="password" id="loginPassword" placeholder="Password" required />
+          <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" required />
         </div>
         <div class="status-msg hidden" id="loginError"></div>
-        <button type="submit" class="btn-primary full-width">
-          <span>Sign In to Dashboard</span>
+        <button type="submit" class="btn-primary full-width" id="loginSubmitBtn">
+          <span id="loginSubmitText">Sign In to Dashboard</span>
           <i data-lucide="arrow-right"></i>
         </button>
       </form>
@@ -74,7 +72,6 @@
         </div>
       </div>
 
-      <!-- Main Menu -->
       <div class="sidebar-section-label">MAIN MENU</div>
       <nav class="nav-list">
         <button class="nav-item active" data-tab="dashboard" type="button"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
@@ -87,10 +84,10 @@
         <button class="nav-item" data-tab="users" type="button"><i data-lucide="users"></i><span>Users</span><span class="nav-badge" id="badgeUsers">0</span></button>
       </nav>
 
-      <!-- Controls Menu -->
       <div class="sidebar-section-label">CONTROLS</div>
       <nav class="nav-list">
         <button class="nav-item" data-tab="customize" type="button"><i data-lucide="paintbrush"></i><span>Customize</span></button>
+        <button class="nav-item" data-tab="features" type="button"><i data-lucide="toggle-right"></i><span>User Features</span></button>
         <button class="nav-item" data-tab="sitecontrol" type="button"><i data-lucide="sliders"></i><span>Site Control</span></button>
         <button class="nav-item" data-tab="logs" type="button"><i data-lucide="history"></i><span>Activity Logs</span></button>
         <button class="nav-item" data-tab="settings" type="button"><i data-lucide="settings"></i><span>Settings</span></button>
@@ -103,7 +100,7 @@
 
     <!-- ========== WORKSPACE AREA ========== -->
     <div class="workspace">
-      <!-- TOP NAVBAR -->
+      <!-- TOP NAVBAR (MOBILE SAFE) -->
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-btn" id="menuToggleBtn" type="button" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
@@ -113,11 +110,10 @@
         <div class="topbar-right">
           <div class="live-pill">
             <span class="live-dot"></span>
-            <span>Live</span>
+            <span class="live-text">Live</span>
             <span class="live-clock" id="liveClock">--:--</span>
           </div>
 
-          <!-- Profile Dropdown (Circular Avatar) -->
           <div class="dropdown" id="adminProfileDropdown">
             <button class="profile-btn" id="adminProfileMenuBtn" type="button" title="Profile" aria-label="Profile">R</button>
             <div class="dropdown-menu">
@@ -127,12 +123,11 @@
             </div>
           </div>
 
-          <!-- Upload Dropdown (Social Links at the bottom) -->
           <div class="dropdown" id="adminUploadDropdown">
-            <button class="btn-upload" id="adminUploadMenuBtn" type="button">
+            <button class="btn-upload" id="adminUploadMenuBtn" type="button" aria-label="Upload">
               <i data-lucide="upload"></i>
               <span class="upload-btn-text">Upload</span>
-              <i data-lucide="chevron-down" class="chevron"></i>
+              <i data-lucide="chevron-down" class="chevron upload-btn-text"></i>
             </button>
             <div class="dropdown-menu">
               <button class="dropdown-item" data-open-upload="png" type="button"><i data-lucide="image"></i><span>PNGs</span></button>
@@ -159,7 +154,6 @@
             </div>
           </div>
 
-          <!-- Overview Bar + Date Range Dropdown -->
           <div class="dash-overview-bar">
             <span class="dash-overview-label" id="dashMonthLabel">Overview</span>
             <div class="dash-range-wrap">
@@ -174,91 +168,62 @@
             </div>
           </div>
 
-          <!-- 9 KPI Cards (3 per row on Mobile & Desktop) -->
           <div class="dash-stats-grid">
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Visitors</span>
-                <div class="stat-icon cyan"><i data-lucide="users-round"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Visitors</span><div class="stat-icon cyan"><i data-lucide="users-round"></i></div></div>
               <div class="stat-value" id="dashVisitors">0</div>
               <div class="stat-trend" id="dashVisitorsSub">— in range</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Users</span>
-                <div class="stat-icon green"><i data-lucide="user-check"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Users</span><div class="stat-icon green"><i data-lucide="user-check"></i></div></div>
               <div class="stat-value" id="dashUsers">0</div>
               <div class="stat-trend" id="dashUsersSub">0 banned</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Downloads</span>
-                <div class="stat-icon purple"><i data-lucide="download"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Downloads</span><div class="stat-icon purple"><i data-lucide="download"></i></div></div>
               <div class="stat-value" id="dashDownloads">0</div>
               <div class="stat-trend" id="dashDownloadsSub">Mods & PNGs</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Posts</span>
-                <div class="stat-icon orange"><i data-lucide="images"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Posts</span><div class="stat-icon orange"><i data-lucide="images"></i></div></div>
               <div class="stat-value" id="dashPosts">0</div>
               <div class="stat-trend" id="dashPostsSub">Community</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Total PNGs</span>
-                <div class="stat-icon green"><i data-lucide="layers"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Total PNGs</span><div class="stat-icon green"><i data-lucide="layers"></i></div></div>
               <div class="stat-value" id="dashPngs">0</div>
               <div class="stat-trend" id="dashPngsSub">Published</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Total Mods</span>
-                <div class="stat-icon cyan"><i data-lucide="blocks"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Total Mods</span><div class="stat-icon cyan"><i data-lucide="blocks"></i></div></div>
               <div class="stat-value" id="dashMods">0</div>
               <div class="stat-trend" id="dashModsSub">0 views</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Product Clicks</span>
-                <div class="stat-icon orange"><i data-lucide="shopping-bag"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Product Clicks</span><div class="stat-icon orange"><i data-lucide="shopping-bag"></i></div></div>
               <div class="stat-value" id="dashProductClicks">0</div>
               <div class="stat-trend" id="dashProductClicksSub">Affiliate Buy</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Link Clicks</span>
-                <div class="stat-icon purple"><i data-lucide="mouse-pointer-click"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Link Clicks</span><div class="stat-icon purple"><i data-lucide="mouse-pointer-click"></i></div></div>
               <div class="stat-value" id="dashSocialClicks">0</div>
               <div class="stat-trend" id="dashSocialClicksSub">Social Links</div>
             </div>
 
             <div class="stat-card dash-kpi-card">
-              <div class="stat-top">
-                <span class="stat-label">Top Country</span>
-                <div class="stat-icon cyan"><i data-lucide="globe"></i></div>
-              </div>
+              <div class="stat-top"><span class="stat-label">Top Country</span><div class="stat-icon cyan"><i data-lucide="globe"></i></div></div>
               <div class="stat-value dash-value-text" id="dashTopCountry">—</div>
               <div class="stat-trend" id="dashTopCountrySub">Traffic</div>
             </div>
           </div>
 
-          <!-- Website Traffic Chart -->
           <div class="panel-card dash-traffic-card">
             <div class="dash-traffic-head">
               <div>
@@ -275,7 +240,6 @@
             </div>
           </div>
 
-          <!-- 2-Column Highlight Cards -->
           <div class="dash-split-grid">
             <div class="panel-card dash-highlight-card">
               <div class="stat-icon cyan" style="margin-bottom:10px;"><i data-lucide="globe"></i></div>
@@ -292,7 +256,6 @@
             </div>
           </div>
 
-          <!-- Recent Activity Feed -->
           <div class="panel-card">
             <div class="panel-header">
               <h3>Recent Activity</h3>
@@ -303,17 +266,17 @@
             </div>
           </div>
 
-          <!-- Quick Actions -->
           <div class="panel-card">
             <div class="panel-header"><h3>Quick Actions & Backup</h3></div>
             <div class="quick-actions-row">
-              <button type="button" class="btn-primary" id="dashOpenSocialModalBtn"><i data-lucide="plus-circle"></i><span>Manage / Upload Social Links</span></button>
-              <button type="button" class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Open Data & Privacy</span></button>
+              <button type="button" class="btn-primary" id="dashOpenSocialModalBtn"><i data-lucide="plus-circle"></i><span>Manage Social Links</span></button>
+              <button type="button" class="btn-secondary" id="quickFeaturesBtn"><i data-lucide="toggle-right"></i><span>Control 20 Features</span></button>
+              <button type="button" class="btn-secondary" id="quickBackupBtn"><i data-lucide="download"></i><span>Data & Privacy</span></button>
             </div>
           </div>
         </section>
 
-        <!-- ========== TAB 2: SOCIAL LINKS (2 SUB-TABS: PREVIEW & ANALYTICS) ========== -->
+        <!-- ========== TAB 2: SOCIAL LINKS (BLUE TICK ONLY — NO OWNER PILL) ========== -->
         <section class="tab-section" id="tab-sociallinks">
           <div class="sl-admin-topbar">
             <div class="sl-subtabs">
@@ -323,7 +286,6 @@
             <button type="button" class="btn-secondary" id="openQrModalBtn"><i data-lucide="qr-code"></i><span>QR Code</span></button>
           </div>
 
-          <!-- Sub-tab 1: Links List + Live Mobile Preview -->
           <div class="sl-subpanel active" id="sl-sub-links">
             <div class="sl-studio-grid">
               <div class="panel-card" style="margin-bottom:0;">
@@ -336,7 +298,6 @@
                 <div class="sl-admin-list" id="slAdminLinksList"></div>
               </div>
 
-              <!-- Live Mobile Preview Phone -->
               <div class="sl-preview-phone">
                 <div class="sl-phone-notch">Live Mobile Preview</div>
                 <div class="sl-phone-screen" id="prevPhoneScreen">
@@ -346,7 +307,9 @@
                       <div class="sl-prev-meta">
                         <div class="sl-prev-name-row">
                           <strong id="prevName">Rehan</strong>
-                          <span id="prevBadge" class="owner-pill" style="font-size:0.58rem;padding:2px 6px;">OWNER</span>
+                          <span id="prevBadge" class="verified-wrap" aria-label="Verified">
+                            <svg class="blue-tick" viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="10" fill="#00c2ff" /><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                          </span>
                         </div>
                         <p id="prevBio">Bio preview...</p>
                       </div>
@@ -363,7 +326,6 @@
             </div>
           </div>
 
-          <!-- Sub-tab 2: Analytics + Newsletter Toggle & Subscribers -->
           <div class="sl-subpanel" id="sl-sub-analytics">
             <div class="panel-card">
               <div class="panel-header">
@@ -519,10 +481,8 @@
           </div>
         </section>
 
-        <!-- ========== TAB 9: CUSTOMIZE (SEPARATE FORMS WITH UPDATE BUTTONS) ========== -->
+        <!-- ========== TAB 9: CUSTOMIZE (4 SEPARATE UPDATE FORMS) ========== -->
         <section class="tab-section" id="tab-customize">
-
-          <!-- 1) BROWSER TAB IDENTITY (TOP) -->
           <form id="tabIdentityForm" class="admin-form">
             <div class="panel-card">
               <div class="panel-header">
@@ -565,40 +525,25 @@
             </div>
           </form>
 
-          <!-- 2) HOME PAGE BANNER, SEARCH, 5 CATEGORIES & 3 HEADINGS (RIGHT BELOW BROWSER TAB IDENTITY) -->
           <form id="homeCustomizeForm" class="admin-form">
             <div class="panel-card">
               <div class="panel-header">
                 <div>
                   <h3>Home Page — Banner & Content</h3>
-                  <span class="muted-text">Edit your Gaming Hub Home Page. Saves only when you click Update Home Page.</span>
-                </div>
-              </div>
-
-              <!-- Hero Banner Texts -->
-              <div class="form-row-2">
-                <div class="form-group">
-                  <label for="custHomeHeroTitlePrefix">Hero Top Text</label>
-                  <input type="text" id="custHomeHeroTitlePrefix" placeholder="Welcome to" />
-                </div>
-                <div class="form-group">
-                  <label for="custHomeHeroHighlight">Hero Highlight Text (Accent Color)</label>
-                  <input type="text" id="custHomeHeroHighlight" placeholder="MinecraftHangout!" />
+                  <span class="muted-text">Saves only when you click Update Home Page.</span>
                 </div>
               </div>
 
               <div class="form-row-2">
-                <div class="form-group">
-                  <label for="custHomeHeroSubtitle">Hero Subtitle</label>
-                  <input type="text" id="custHomeHeroSubtitle" placeholder="Explore • Download • Connect • Play" />
-                </div>
-                <div class="form-group">
-                  <label for="custHomeSearchPlaceholder">Search Bar Placeholder</label>
-                  <input type="text" id="custHomeSearchPlaceholder" placeholder="Search for mods, PNGs, products, posts..." />
-                </div>
+                <div class="form-group"><label for="custHomeHeroTitlePrefix">Hero Top Text</label><input type="text" id="custHomeHeroTitlePrefix" placeholder="Welcome to" /></div>
+                <div class="form-group"><label for="custHomeHeroHighlight">Hero Highlight Text</label><input type="text" id="custHomeHeroHighlight" placeholder="MinecraftHangout!" /></div>
               </div>
 
-              <!-- Hero Banner Image -->
+              <div class="form-row-2">
+                <div class="form-group"><label for="custHomeHeroSubtitle">Hero Subtitle</label><input type="text" id="custHomeHeroSubtitle" placeholder="Explore • Download • Connect • Play" /></div>
+                <div class="form-group"><label for="custHomeSearchPlaceholder">Search Bar Placeholder</label><input type="text" id="custHomeSearchPlaceholder" placeholder="Search for mods, PNGs, products, posts..." /></div>
+              </div>
+
               <div class="form-row-2">
                 <div class="form-group">
                   <label>Upload Home Banner Image (max <span class="upload-limit-label">700KB</span>)</label>
@@ -626,7 +571,6 @@
 
               <div class="divider-line"></div>
 
-              <!-- 5 Quick Category Cards -->
               <h4 class="cust-sub-heading"><i data-lucide="layout-grid"></i> 5 Quick Category Cards</h4>
               <div class="cust-cat-grid">
                 <div class="sub-box" style="margin-bottom:0;">
@@ -653,7 +597,6 @@
 
               <div class="divider-line"></div>
 
-              <!-- 3 Showcase Column Headings -->
               <h4 class="cust-sub-heading"><i data-lucide="columns-3"></i> Showcase Row Headings</h4>
               <div class="form-row-3">
                 <div class="form-group"><label>Column 1 (PNGs)</label><input type="text" id="custHomeCol1Heading" placeholder="Featured Resources" /></div>
@@ -668,7 +611,6 @@
             </div>
           </form>
 
-          <!-- 3) GLOBAL THEME WALLPAPER, SITE COLOURS & PRODUCT PRICE COLOURS -->
           <form id="customizeForm" class="admin-form">
             <div class="panel-card">
               <div class="panel-header">
@@ -709,97 +651,26 @@
               </div>
 
               <div class="color-picker-grid">
-                <div class="color-field">
-                  <label for="custAccentColor">Accent / Button Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custAccentColor" value="#00c2ff" />
-                    <input type="text" id="custAccentColorHex" value="#00c2ff" maxlength="7" aria-label="Accent hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custButtonTextColor">Button Text Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custButtonTextColor" value="#07131a" />
-                    <input type="text" id="custButtonTextColorHex" value="#07131a" maxlength="7" aria-label="Button text hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custHeadingColor">Headings Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custHeadingColor" value="#f1f5f9" />
-                    <input type="text" id="custHeadingColorHex" value="#f1f5f9" maxlength="7" aria-label="Heading hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custTextColor">Paragraphs / Main Text</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custTextColor" value="#f1f5f9" />
-                    <input type="text" id="custTextColorHex" value="#f1f5f9" maxlength="7" aria-label="Main text hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custMutedTextColor">Muted / Subtext Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custMutedTextColor" value="#94a3b8" />
-                    <input type="text" id="custMutedTextColorHex" value="#94a3b8" maxlength="7" aria-label="Muted text hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custCardColor">Card / Surface Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custCardColor" value="#1c1f26" />
-                    <input type="text" id="custCardColorHex" value="#1c1f26" maxlength="7" aria-label="Card hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custBodyBgColor">Page Background Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custBodyBgColor" value="#14161a" />
-                    <input type="text" id="custBodyBgColorHex" value="#14161a" maxlength="7" aria-label="Background hex" />
-                  </div>
-                </div>
+                <div class="color-field"><label for="custAccentColor">Accent / Button Color</label><div class="color-input-box"><input type="color" id="custAccentColor" value="#00c2ff" /><input type="text" id="custAccentColorHex" value="#00c2ff" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custButtonTextColor">Button Text Color</label><div class="color-input-box"><input type="color" id="custButtonTextColor" value="#07131a" /><input type="text" id="custButtonTextColorHex" value="#07131a" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custHeadingColor">Headings Color</label><div class="color-input-box"><input type="color" id="custHeadingColor" value="#f1f5f9" /><input type="text" id="custHeadingColorHex" value="#f1f5f9" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custTextColor">Paragraphs / Main Text</label><div class="color-input-box"><input type="color" id="custTextColor" value="#f1f5f9" /><input type="text" id="custTextColorHex" value="#f1f5f9" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custMutedTextColor">Muted / Subtext Color</label><div class="color-input-box"><input type="color" id="custMutedTextColor" value="#94a3b8" /><input type="text" id="custMutedTextColorHex" value="#94a3b8" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custCardColor">Card / Surface Color</label><div class="color-input-box"><input type="color" id="custCardColor" value="#1c1f26" /><input type="text" id="custCardColorHex" value="#1c1f26" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custBodyBgColor">Page Background Color</label><div class="color-input-box"><input type="color" id="custBodyBgColor" value="#14161a" /><input type="text" id="custBodyBgColorHex" value="#14161a" maxlength="7" /></div></div>
               </div>
 
               <div class="divider-line"></div>
               <h4 class="cust-sub-heading"><i data-lucide="indian-rupee"></i> Product Price Colours</h4>
 
               <div class="color-picker-grid">
-                <div class="color-field">
-                  <label for="custProdPriceColor">Actual Price Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custProdPriceColor" value="#00c2ff" />
-                    <input type="text" id="custProdPriceColorHex" value="#00c2ff" maxlength="7" aria-label="Actual price hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custProdOrigColor">Cut / MRP Price Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custProdOrigColor" value="#94a3b8" />
-                    <input type="text" id="custProdOrigColorHex" value="#94a3b8" maxlength="7" aria-label="Cut price hex" />
-                  </div>
-                </div>
-
-                <div class="color-field">
-                  <label for="custProdDiscountColor">Discount Badge (-65%) Color</label>
-                  <div class="color-input-box">
-                    <input type="color" id="custProdDiscountColor" value="#22c55e" />
-                    <input type="text" id="custProdDiscountColorHex" value="#22c55e" maxlength="7" aria-label="Discount badge hex" />
-                  </div>
-                </div>
+                <div class="color-field"><label for="custProdPriceColor">Actual Price Color</label><div class="color-input-box"><input type="color" id="custProdPriceColor" value="#00c2ff" /><input type="text" id="custProdPriceColorHex" value="#00c2ff" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custProdOrigColor">Cut / MRP Price Color</label><div class="color-input-box"><input type="color" id="custProdOrigColor" value="#94a3b8" /><input type="text" id="custProdOrigColorHex" value="#94a3b8" maxlength="7" /></div></div>
+                <div class="color-field"><label for="custProdDiscountColor">Discount Badge (-65%) Color</label><div class="color-input-box"><input type="color" id="custProdDiscountColor" value="#22c55e" /><input type="text" id="custProdDiscountColorHex" value="#22c55e" maxlength="7" /></div></div>
               </div>
 
               <div class="setting-row" style="margin:16px 0;">
-                <div>
-                  <h4>Apply Theme to Admin Panel Too</h4>
-                  <span class="muted-text">Mirror your custom colors & background inside this Admin Panel</span>
-                </div>
+                <div><h4>Apply Theme to Admin Panel Too</h4><span class="muted-text">Mirror your custom colors & background inside this Admin Panel</span></div>
                 <label class="switch"><input type="checkbox" id="custApplyToAdmin" checked /><span class="slider"></span></label>
               </div>
 
@@ -810,7 +681,6 @@
             </div>
           </form>
 
-          <!-- 4) PRODUCTS PAGE BANNER (VERY BOTTOM OF CUSTOMIZE) -->
           <form id="productsBannerCustomizeForm" class="admin-form">
             <div class="panel-card">
               <div class="panel-header">
@@ -821,14 +691,8 @@
               </div>
 
               <div class="form-row-2">
-                <div class="form-group">
-                  <label for="custProdHeroTitle">Banner Heading</label>
-                  <input type="text" id="custProdHeroTitle" placeholder="Products" />
-                </div>
-                <div class="form-group">
-                  <label for="custProdHeroSubtitle">Banner Subtitle</label>
-                  <input type="text" id="custProdHeroSubtitle" placeholder="Curated gaming gear & affiliate picks. Tap any product to zoom & shop." />
-                </div>
+                <div class="form-group"><label for="custProdHeroTitle">Banner Heading</label><input type="text" id="custProdHeroTitle" placeholder="Products" /></div>
+                <div class="form-group"><label for="custProdHeroSubtitle">Banner Subtitle</label><input type="text" id="custProdHeroSubtitle" placeholder="Curated gaming gear & affiliate picks." /></div>
               </div>
 
               <div class="form-row-2">
@@ -840,10 +704,7 @@
                     <input type="file" id="custProdHeroFile" accept="image/*" class="hidden" />
                   </div>
                 </div>
-                <div class="form-group">
-                  <label for="custProdHeroUrl">Or Paste Products Banner URL</label>
-                  <input type="url" id="custProdHeroUrl" placeholder="https://.../products-banner.jpg" />
-                </div>
+                <div class="form-group"><label for="custProdHeroUrl">Or Paste Products Banner URL</label><input type="url" id="custProdHeroUrl" placeholder="https://.../products-banner.jpg" /></div>
               </div>
 
               <div class="form-group">
@@ -864,7 +725,33 @@
           </form>
         </section>
 
-        <!-- ========== TAB 10: SITE CONTROL ========== -->
+        <!-- ========== TAB 10: USER FEATURES (MASTER CONTROL FOR ALL 20 SETTINGS FEATURES) ========== -->
+        <section class="tab-section" id="tab-features">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>User Settings — 20 Features Control</h3>
+                <span class="muted-text">Turn each option ON/OFF for users on the Main Website & set its default state.</span>
+              </div>
+            </div>
+
+            <form id="featuresControlForm" class="admin-form">
+              <div class="features-ctrl-head">
+                <span>Feature</span>
+                <span>Visible to Users</span>
+                <span>Default State</span>
+              </div>
+              <div class="features-ctrl-list" id="featuresControlList"></div>
+
+              <div class="quick-actions-row" style="justify-content:flex-end;margin-top:16px;">
+                <button type="button" class="btn-secondary" id="resetFeaturesCtrlBtn"><i data-lucide="rotate-ccw"></i><span>Reset Defaults</span></button>
+                <button type="submit" class="btn-primary" id="saveFeaturesCtrlBtn"><i data-lucide="refresh-cw"></i><span>Update Feature Controls</span></button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ========== TAB 11: SITE CONTROL ========== -->
         <section class="tab-section" id="tab-sitecontrol">
           <div class="panel-card">
             <div class="panel-header"><h3>Banner & Maintenance</h3></div>
@@ -887,7 +774,7 @@
           </div>
         </section>
 
-        <!-- ========== TAB 11: ACTIVITY LOGS ========== -->
+        <!-- ========== TAB 12: ACTIVITY LOGS ========== -->
         <section class="tab-section" id="tab-logs">
           <div class="panel-card">
             <div class="panel-header">
@@ -903,7 +790,7 @@
           </div>
         </section>
 
-        <!-- ========== TAB 12: SETTINGS ========== -->
+        <!-- ========== TAB 13: SETTINGS ========== -->
         <section class="tab-section" id="tab-settings">
           <div class="settings-layout">
             <div class="settings-nav">
@@ -915,13 +802,11 @@
             </div>
 
             <div class="settings-content">
-              <!-- Panel 1: Account Manager -->
               <div class="settings-panel active" id="panel-account">
                 <div class="name-with-badges" style="margin-bottom:6px;">
                   <h2>Account Manager</h2>
-                  <span class="owner-badges">
+                  <span class="verified-wrap" aria-label="Verified">
                     <svg class="blue-tick" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" fill="#00c2ff" /><path d="M8.5 12.5l2.2 2.2 4.8-5" stroke="#07131a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                    <span class="owner-pill"><i data-lucide="crown"></i> OWNER</span>
                   </span>
                 </div>
                 <p class="panel-desc">Synced live with MinecraftHangout main website.</p>
@@ -943,7 +828,6 @@
                 </form>
               </div>
 
-              <!-- Panel 2: Appearance -->
               <div class="settings-panel" id="panel-appearance">
                 <h2>Appearance</h2>
                 <p class="panel-desc">Switch between Dark and Light mode.</p>
@@ -953,14 +837,12 @@
                 </div>
               </div>
 
-              <!-- Panel 3: Browser Tab -->
               <div class="settings-panel" id="panel-browsertab">
                 <h2>Browser Tab Icon & Name</h2>
-                <p class="panel-desc">Edit your website & admin panel tab title, favicon icon, Home page banner, Products banner, and custom colours inside the Customize menu.</p>
+                <p class="panel-desc">Edit your website & admin panel tab title, favicon icon, Home page banner, Products banner, and custom colours inside Customize.</p>
                 <button type="button" class="btn-primary" id="jumpToCustomizeBtn"><i data-lucide="paintbrush"></i><span>Open Theme Customize</span></button>
               </div>
 
-              <!-- Panel 4: Data & Privacy -->
               <div class="settings-panel" id="panel-dataprivacy">
                 <h2>Data & Privacy</h2>
                 <p class="panel-desc">Download separate backups, restore JSON data to Firebase, update your login credentials, and manage Admin access.</p>
@@ -969,9 +851,9 @@
                   <h3><i data-lucide="database"></i> Backups & Restore</h3>
                   <p class="muted-text" style="margin:4px 0 12px;">Keep offline JSON backups of your Main Website, Admin Panel, and Users data.</p>
                   <div class="quick-actions-row">
-                    <button type="button" class="btn-primary" id="exportMainSiteBtn"><i data-lucide="download"></i><span>Download Main Website Data</span></button>
-                    <button type="button" class="btn-secondary" id="exportAdminDataBtn"><i data-lucide="download"></i><span>Download Admin Panel Data</span></button>
-                    <button type="button" class="btn-secondary" id="exportUsersBtn"><i data-lucide="users"></i><span>Download Users Data</span></button>
+                    <button type="button" class="btn-primary" id="exportMainSiteBtn"><i data-lucide="download"></i><span>Main Website JSON</span></button>
+                    <button type="button" class="btn-secondary" id="exportAdminDataBtn"><i data-lucide="download"></i><span>Admin Panel JSON</span></button>
+                    <button type="button" class="btn-secondary" id="exportUsersBtn"><i data-lucide="users"></i><span>Users JSON</span></button>
                   </div>
 
                   <div class="divider-line"></div>
@@ -1025,7 +907,6 @@
                 </div>
               </div>
 
-              <!-- Panel 5: Settings -> Customize (Tab Names & Upload Size) -->
               <div class="settings-panel" id="panel-setcustomize">
                 <h2>Customize Website Tabs & Upload Limits</h2>
                 <p class="panel-desc">Rename sidebar tabs shown on your Main Website and set the maximum image upload size.</p>
@@ -1033,8 +914,7 @@
                 <form id="settingsCustomizeForm" class="admin-form">
                   <div class="sub-box">
                     <h3><i data-lucide="tag"></i> Website Tab Names</h3>
-                    <p class="muted-text" style="margin:4px 0 12px;">Leave default or type custom names. Changes reflect live on your Main Website.</p>
-                    <div class="form-row-3">
+                    <div class="form-row-3" style="margin-top:10px;">
                       <div class="form-group"><label>Home</label><input type="text" id="tabLabelHome" placeholder="Home" /></div>
                       <div class="form-group"><label>Social Links</label><input type="text" id="tabLabelSociallinks" placeholder="Social Links" /></div>
                       <div class="form-group"><label>Mods</label><input type="text" id="tabLabelMods" placeholder="Mods" /></div>
@@ -1049,12 +929,8 @@
 
                   <div class="sub-box">
                     <h3><i data-lucide="hard-drive-upload"></i> Image Upload Size Limit</h3>
-                    <p class="muted-text" style="margin:4px 0 12px;">Controls max image upload size for users and admin forms (100KB–950KB safe limit for Firestore storage).</p>
-                    <div class="form-row-2">
-                      <div class="form-group">
-                        <label for="custMaxUploadKb">Max Upload Size (KB)</label>
-                        <input type="number" id="custMaxUploadKb" min="100" max="950" step="50" value="700" required />
-                      </div>
+                    <div class="form-row-2" style="margin-top:10px;">
+                      <div class="form-group"><label for="custMaxUploadKb">Max Upload Size (KB)</label><input type="number" id="custMaxUploadKb" min="100" max="950" step="50" value="700" required /></div>
                       <div class="form-group">
                         <label>Quick Preset</label>
                         <select id="custMaxUploadPreset" aria-label="Upload size preset">
@@ -1092,7 +968,7 @@
       <div class="modal-body">
         <div class="modal-tabs-row">
           <button type="button" class="modal-tab-btn active" data-sl-modal-tab="addlink">Add / Edit Link</button>
-          <button type="button" class="modal-tab-btn" data-sl-modal-tab="profileicons">Profile, Layout & Badges</button>
+          <button type="button" class="modal-tab-btn" data-sl-modal-tab="profileicons">Profile & Layout</button>
           <button type="button" class="modal-tab-btn" data-sl-modal-tab="sendemail">Send Newsletter</button>
         </div>
 
@@ -1147,10 +1023,7 @@
                   <input type="file" id="slLinkCustomIconFile" accept="image/*" class="hidden" />
                 </div>
               </div>
-              <div class="form-group">
-                <label>Or Paste Icon Image URL</label>
-                <input type="url" id="slLinkCustomIconUrl" placeholder="https://.../icon.png" />
-              </div>
+              <div class="form-group"><label>Or Paste Icon Image URL</label><input type="url" id="slLinkCustomIconUrl" placeholder="https://.../icon.png" /></div>
             </div>
 
             <div class="form-row-2">
@@ -1219,7 +1092,7 @@
             </div>
 
             <div class="setting-row" style="margin-bottom:10px;">
-              <div><h4>Verified & Owner Badge</h4><span class="muted-text">Show blue tick + OWNER pill</span></div>
+              <div><h4>Verified Blue Tick</h4><span class="muted-text">Show blue verification tick next to your name</span></div>
               <label class="switch"><input type="checkbox" id="slShowVerifiedToggle" checked /><span class="slider"></span></label>
             </div>
 
@@ -1266,29 +1139,17 @@
     </div>
   </div>
 
-  <!-- ========== MODAL 2: PROFILE PHOTO CROPPER (CANVAS) ========== -->
+  <!-- ========== MODAL 2: PROFILE PHOTO CROPPER ========== -->
   <div class="modal-backdrop" id="cropModal">
     <div class="modal">
-      <div class="modal-header">
-        <h3>Adjust Profile Photo</h3>
-        <button class="icon-close" id="cropCancelX" type="button" aria-label="Close"><i data-lucide="x"></i></button>
-      </div>
+      <div class="modal-header"><h3>Adjust Profile Photo</h3><button class="icon-close" id="cropCancelX" type="button" aria-label="Close"><i data-lucide="x"></i></button></div>
       <div class="modal-body" style="text-align:center;">
         <p class="modal-text" style="margin-bottom:10px;">Drag to reposition and use the slider to zoom.</p>
-        <div class="crop-stage">
-          <canvas id="cropCanvas" width="260" height="260"></canvas>
-        </div>
-        <div class="crop-controls">
-          <i data-lucide="zoom-out"></i>
-          <input type="range" id="cropZoomInput" min="1" max="3" step="0.02" value="1" />
-          <i data-lucide="zoom-in"></i>
-        </div>
+        <div class="crop-stage"><canvas id="cropCanvas" width="260" height="260"></canvas></div>
+        <div class="crop-controls"><i data-lucide="zoom-out"></i><input type="range" id="cropZoomInput" min="1" max="3" step="0.02" value="1" /><i data-lucide="zoom-in"></i></div>
         <div class="modal-footer modal-footer-split">
           <button type="button" class="btn-secondary" id="cropCancelBtn">Cancel</button>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn-secondary" id="cropResetBtn">Reset</button>
-            <button type="button" class="btn-primary" id="cropApplyBtn">Apply Photo</button>
-          </div>
+          <div style="display:flex;gap:8px;"><button type="button" class="btn-secondary" id="cropResetBtn">Reset</button><button type="button" class="btn-primary" id="cropApplyBtn">Apply Photo</button></div>
         </div>
       </div>
     </div>
@@ -1340,10 +1201,7 @@
           <div class="form-group"><label>Version *</label><input type="text" id="modVersion" placeholder="1.21.4" required /></div>
           <div class="form-group"><label>Description</label><input type="text" id="modSubtitle" /></div>
         </div>
-        <div class="form-group">
-          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
-          <input type="text" id="modHashtagsInput" placeholder="e.g., #fps #optimization #shaders #bedrock" />
-        </div>
+        <div class="form-group"><label>Hidden Search Hashtags (Visible only here inside Edit)</label><input type="text" id="modHashtagsInput" placeholder="e.g., #fps #optimization #shaders #bedrock" /></div>
         <div class="form-row-2">
           <div class="form-group">
             <label>Thumbnail File (max <span class="upload-limit-label">700KB</span>)</label>
@@ -1355,10 +1213,7 @@
           </div>
           <div class="form-group"><label>Or Image URL</label><input type="url" id="modThumbUrl" /></div>
         </div>
-        <div class="modal-footer modal-footer-split">
-          <button type="button" class="btn-secondary" data-close-modal="modUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary" id="modSubmitBtn">Publish Live</button>
-        </div>
+        <div class="modal-footer modal-footer-split"><button type="button" class="btn-secondary" data-close-modal="modUploadModal">Cancel</button><button type="submit" class="btn-primary" id="modSubmitBtn">Publish Live</button></div>
       </form>
     </div>
   </div>
@@ -1369,10 +1224,7 @@
       <div class="modal-header"><h3 id="pngModalHeading">Upload Minecraft PNG</h3><button class="icon-close" data-close-modal="pngUploadModal" type="button"><i data-lucide="x"></i></button></div>
       <form id="pngUploadForm" class="modal-body">
         <div class="form-group"><label>PNG Title *</label><input type="text" id="pngTitleInput" placeholder="e.g., Diamond Sword" required /></div>
-        <div class="form-group">
-          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
-          <input type="text" id="pngHashtagsInput" placeholder="e.g., #weapon #sword #diamond #pvp" />
-        </div>
+        <div class="form-group"><label>Hidden Search Hashtags (Visible only here inside Edit)</label><input type="text" id="pngHashtagsInput" placeholder="e.g., #weapon #sword #diamond #pvp" /></div>
         <div class="form-group">
           <label>PNG Image File (max <span class="upload-limit-label">700KB</span>)</label>
           <div class="custom-file-wrap">
@@ -1382,10 +1234,7 @@
           </div>
         </div>
         <div class="form-group"><label>Or PNG Image URL</label><input type="url" id="pngThumbUrl" placeholder="https://..." /></div>
-        <div class="modal-footer modal-footer-split">
-          <button type="button" class="btn-secondary" data-close-modal="pngUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary" id="pngSubmitBtn">Publish PNG</button>
-        </div>
+        <div class="modal-footer modal-footer-split"><button type="button" class="btn-secondary" data-close-modal="pngUploadModal">Cancel</button><button type="submit" class="btn-primary" id="pngSubmitBtn">Publish PNG</button></div>
       </form>
     </div>
   </div>
@@ -1397,10 +1246,7 @@
       <form id="commUploadForm" class="modal-body">
         <div class="form-group"><label>Post Title *</label><input type="text" id="commTitleInput" required /></div>
         <div class="form-group"><label>Description</label><textarea id="commDescInput" rows="2"></textarea></div>
-        <div class="form-group">
-          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
-          <input type="text" id="commHashtagsInput" placeholder="e.g., #minecraft #build #survival" />
-        </div>
+        <div class="form-group"><label>Hidden Search Hashtags (Visible only here inside Edit)</label><input type="text" id="commHashtagsInput" placeholder="e.g., #minecraft #build #survival" /></div>
         <div class="form-group">
           <label>Image File (max <span class="upload-limit-label">700KB</span>)</label>
           <div class="custom-file-wrap">
@@ -1410,15 +1256,12 @@
           </div>
         </div>
         <div class="form-group"><label>Or Image URL</label><input type="url" id="commThumbUrl" placeholder="https://..." /></div>
-        <div class="modal-footer modal-footer-split">
-          <button type="button" class="btn-secondary" data-close-modal="communityUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary" id="commSubmitBtn">Publish Post</button>
-        </div>
+        <div class="modal-footer modal-footer-split"><button type="button" class="btn-secondary" data-close-modal="communityUploadModal">Cancel</button><button type="submit" class="btn-primary" id="commSubmitBtn">Publish Post</button></div>
       </form>
     </div>
   </div>
 
-  <!-- ========== MODAL 8: UPLOAD / EDIT PRODUCT (AUTO ₹ + -XX% + HIDDEN HASHTAGS) ========== -->
+  <!-- ========== MODAL 8: UPLOAD / EDIT PRODUCT ========== -->
   <div class="modal-backdrop" id="productUploadModal">
     <div class="modal">
       <div class="modal-header"><h3 id="prodModalHeading">Upload Product</h3><button class="icon-close" data-close-modal="productUploadModal" type="button"><i data-lucide="x"></i></button></div>
@@ -1432,10 +1275,7 @@
         </div>
         <p class="muted-text" style="margin:-6px 0 10px;">Tip: Numbers without ₹ automatically add ₹ on Enter or Publish. Leave Discount % blank to auto-calculate.</p>
         <div class="form-group"><label>Affiliate / Buy Now URL *</label><input type="url" id="prodUrl" placeholder="https://www.amazon.in/..." required /></div>
-        <div class="form-group">
-          <label>Hidden Search Hashtags (Visible only here inside Edit)</label>
-          <input type="text" id="prodHashtagsInput" placeholder="e.g., #mouse #gaming #rgb #budget" />
-        </div>
+        <div class="form-group"><label>Hidden Search Hashtags (Visible only here inside Edit)</label><input type="text" id="prodHashtagsInput" placeholder="e.g., #mouse #gaming #rgb #budget" /></div>
         <div class="form-group">
           <label>Image File (max <span class="upload-limit-label">700KB</span>)</label>
           <div class="custom-file-wrap">
@@ -1445,10 +1285,7 @@
           </div>
         </div>
         <div class="form-group"><label>Or Image URL</label><input type="url" id="prodThumbUrl" placeholder="https://..." /></div>
-        <div class="modal-footer modal-footer-split">
-          <button type="button" class="btn-secondary" data-close-modal="productUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary" id="prodSubmitBtn">Publish Product</button>
-        </div>
+        <div class="modal-footer modal-footer-split"><button type="button" class="btn-secondary" data-close-modal="productUploadModal">Cancel</button><button type="submit" class="btn-primary" id="prodSubmitBtn">Publish Product</button></div>
       </form>
     </div>
   </div>
@@ -1465,27 +1302,10 @@
           <div class="form-group"><label>Option 2 *</label><input type="text" id="pollOpt2Text" required /></div>
         </div>
         <div id="pollImagesWrap" class="hidden form-row-2">
-          <div class="form-group">
-            <label>Option 1 Image</label>
-            <div class="custom-file-wrap">
-              <label for="pollOpt1File" class="custom-file-btn"><span>Choose</span></label>
-              <span class="custom-file-name" id="pollOpt1Name">None</span>
-              <input type="file" id="pollOpt1File" accept="image/*" class="hidden" />
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Option 2 Image</label>
-            <div class="custom-file-wrap">
-              <label for="pollOpt2File" class="custom-file-btn"><span>Choose</span></label>
-              <span class="custom-file-name" id="pollOpt2Name">None</span>
-              <input type="file" id="pollOpt2File" accept="image/*" class="hidden" />
-            </div>
-          </div>
+          <div class="form-group"><label>Option 1 Image</label><div class="custom-file-wrap"><label for="pollOpt1File" class="custom-file-btn"><span>Choose</span></label><span class="custom-file-name" id="pollOpt1Name">None</span><input type="file" id="pollOpt1File" accept="image/*" class="hidden" /></div></div>
+          <div class="form-group"><label>Option 2 Image</label><div class="custom-file-wrap"><label for="pollOpt2File" class="custom-file-btn"><span>Choose</span></label><span class="custom-file-name" id="pollOpt2Name">None</span><input type="file" id="pollOpt2File" accept="image/*" class="hidden" /></div></div>
         </div>
-        <div class="modal-footer modal-footer-split">
-          <button type="button" class="btn-secondary" data-close-modal="pollUploadModal">Cancel</button>
-          <button type="submit" class="btn-primary">Publish Poll</button>
-        </div>
+        <div class="modal-footer modal-footer-split"><button type="button" class="btn-secondary" data-close-modal="pollUploadModal">Cancel</button><button type="submit" class="btn-primary">Publish Poll</button></div>
       </form>
     </div>
   </div>
@@ -1493,10 +1313,7 @@
   <!-- ========== SMOOTH SCROLL-TO-TOP ARROW ========== -->
   <button type="button" class="scroll-top-btn hidden" id="scrollTopBtn" aria-label="Scroll to top"><i data-lucide="arrow-up"></i></button>
 
-  <!-- ========== TOAST NOTIFICATION ========== -->
   <div class="toast" id="toast"></div>
-
-  <!-- ========== MAIN ADMIN SCRIPT ========== -->
   <script type="module" src="script.js"></script>
 </body>
 </html>
