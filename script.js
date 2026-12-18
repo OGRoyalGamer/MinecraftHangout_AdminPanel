@@ -103,6 +103,74 @@ const TAB_LABEL_INPUT_MAP = [
   { id: "tabLabelSettings", key: "settings" }
 ];
 
+const DEFAULT_HOME_CFG = {
+  homeHeroTitlePrefix: "Welcome to",
+  homeHeroHighlight: "MinecraftHangout!",
+  homeHeroSubtitle: "Explore • Download • Connect • Play",
+  homeSearchPlaceholder: "Search for mods, PNGs, products, posts...",
+  homeHeroBg: "",
+  homeHeroOverlay: 0.65,
+  homeCat1Title: "Mods",
+  homeCat1Sub: "Java & Bedrock",
+  homeCat2Title: "PNGs",
+  homeCat2Sub: "Minecraft Art",
+  homeCat3Title: "Products",
+  homeCat3Sub: "Gaming Gear",
+  homeCat4Title: "Community",
+  homeCat4Sub: "Join the Hangout",
+  homeCat5Title: "Polls & Events",
+  homeCat5Sub: "Be a Part",
+  homeCol1Heading: "Featured Resources",
+  homeCol2Heading: "Trending Mods",
+  homeCol3Heading: "Featured Products"
+};
+
+const DEFAULT_PRODUCTS_HERO = {
+  productsHeroTitle: "Products",
+  productsHeroSubtitle: "Curated gaming gear & affiliate picks. Tap any product to zoom & shop.",
+  productsHeroBg: "",
+  productsHeroOverlay: 0.62
+};
+
+const DEFAULT_THEME_COLORS = {
+  accentColor: "#00c2ff",
+  buttonTextColor: "#07131a",
+  headingColor: "#f1f5f9",
+  textColor: "#f1f5f9",
+  mutedTextColor: "#94a3b8",
+  cardColor: "#1c1f26",
+  bodyBgColor: "#14161a",
+  prodPriceColor: "#00c2ff",
+  prodOrigColor: "#94a3b8",
+  prodDiscountColor: "#22c55e"
+};
+
+const DEFAULT_CUSTOMIZE = {
+  tabTitle: "MinecraftHangout",
+  favicon: "",
+  bgImage: "",
+  bgOverlay: 0.72,
+  applyToAdmin: true,
+  maxUploadKb: 700,
+  tabNames: { ...DEFAULT_TAB_LABELS },
+  ...DEFAULT_THEME_COLORS,
+  ...DEFAULT_HOME_CFG,
+  ...DEFAULT_PRODUCTS_HERO
+};
+
+const COLOR_FIELDS = [
+  { id: "custAccentColor", key: "accentColor" },
+  { id: "custButtonTextColor", key: "buttonTextColor" },
+  { id: "custHeadingColor", key: "headingColor" },
+  { id: "custTextColor", key: "textColor" },
+  { id: "custMutedTextColor", key: "mutedTextColor" },
+  { id: "custCardColor", key: "cardColor" },
+  { id: "custBodyBgColor", key: "bodyBgColor" },
+  { id: "custProdPriceColor", key: "prodPriceColor" },
+  { id: "custProdOrigColor", key: "prodOrigColor" },
+  { id: "custProdDiscountColor", key: "prodDiscountColor" }
+];
+
 const SL_FONT_MAP = {
   "Plus Jakarta Sans": '"Plus Jakarta Sans", sans-serif',
   "Inter": '"Inter", sans-serif',
@@ -111,23 +179,6 @@ const SL_FONT_MAP = {
   "Space Grotesk": '"Space Grotesk", sans-serif',
   "Playfair Display": '"Playfair Display", serif',
   "JetBrains Mono": '"JetBrains Mono", monospace'
-};
-
-const DEFAULT_CUSTOMIZE = {
-  tabTitle: "MinecraftHangout",
-  favicon: "",
-  bgImage: "",
-  bgOverlay: 0.72,
-  accentColor: "#00c2ff",
-  buttonTextColor: "#07131a",
-  headingColor: "#f1f5f9",
-  textColor: "#f1f5f9",
-  mutedTextColor: "#94a3b8",
-  cardColor: "#1c1f26",
-  bodyBgColor: "#14161a",
-  applyToAdmin: true,
-  maxUploadKb: 700,
-  tabNames: { ...DEFAULT_TAB_LABELS }
 };
 
 const app = initializeApp(firebaseConfig);
@@ -195,16 +246,26 @@ let prodThumbDataUrl = "";
 let pollOpt1ImgUrl = "";
 let pollOpt2ImgUrl = "";
 
-// Customize buffers
+// Customize pending image buffers (saved ONLY on Update click)
 let custFaviconDataUrl = "";
 let custFaviconRemoved = false;
+
+let custHomeHeroDataUrl = "";
+let custHomeHeroRemoved = false;
+
 let custBgDataUrl = "";
 let custBgRemoved = false;
 
-// Backup restore file buffer
+let custProdHeroDataUrl = "";
+let custProdHeroRemoved = false;
+
+// Prevent onSnapshot from overwriting unsaved edits in separate Customize forms
+const dirtyCustomizeForms = new Set();
+
+// Backup restore buffer
 let pendingRestoreJsonText = "";
 
-// Unsaved changes guard state
+// Unsaved changes guard for modal forms
 const modalDirtySnapshots = new Map();
 const GUARDED_MODAL_FORMS = {
   socialLinksStudioModal: ["socialLinkForm", "slProfileForm", "slSendNewsletterForm"],
@@ -223,8 +284,8 @@ function escapeHtml(value) {
     "&": "&",
     "<": "<",
     ">": ">",
-    '"': "",
-    "'": ""
+    '"': """,
+    "'": "'"
   }[ch]));
 }
 
@@ -247,6 +308,10 @@ function isSafeImgSrc(src) {
     clean.startsWith("http://") ||
     clean.startsWith("data:image/")
   );
+}
+
+function safeCssBgUrl(src) {
+  return String(src || "").replace(/["\\\r\n]/g, "");
 }
 
 function isAuthorizedAdminEmail(email) {
@@ -336,6 +401,24 @@ function formatShortDate(isoDay) {
   const dt = new Date(`${isoDay}T00:00:00Z`);
   if (Number.isNaN(dt.getTime())) return isoDay;
   return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function darkenHex(hex, percent = 14) {
+  const clean = String(hex || "").replace("#", "");
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return hex;
+  const num = parseInt(clean, 16);
+  const f = 1 - percent / 100;
+  const r = Math.max(0, Math.round(((num >> 16) & 255) * f));
+  const g = Math.max(0, Math.round(((num >> 8) & 255) * f));
+  const b = Math.max(0, Math.round((num & 255) * f));
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
+
+function hexToRgba(hex, alpha = 0.14) {
+  const clean = String(hex || "").replace("#", "");
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return "";
+  const num = parseInt(clean, 16);
+  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
 }
 
 function refreshIcons() {
@@ -514,14 +597,9 @@ function setSidebarState(isOpen, persist = true) {
 
 function restoreSidebarState() {
   const saved = localStorage.getItem("mh_admin_sidebar_open");
-  if (saved === "1") {
-    setSidebarState(true, false);
-  } else if (saved === "0") {
-    setSidebarState(false, false);
-  } else {
-    // Default: open on desktop, closed on mobile
-    setSidebarState(!isMobileView(), false);
-  }
+  if (saved === "1") setSidebarState(true, false);
+  else if (saved === "0") setSidebarState(false, false);
+  else setSidebarState(!isMobileView(), false);
 }
 
 function getInitialTab() {
@@ -553,7 +631,6 @@ function switchTab(tab, options = {}) {
     }
   }
 
-  // Only close mobile drawer on user tap, NEVER on refresh restore
   if (!options.isInit && isMobileView()) {
     setSidebarState(false);
   }
@@ -592,13 +669,8 @@ document.getElementById("menuToggleBtn")?.addEventListener("click", (e) => {
   setSidebarState(!currentlyOpen);
 });
 
-document.getElementById("sidebarBackdrop")?.addEventListener("click", () => {
-  setSidebarState(false);
-});
-
-window.addEventListener("resize", () => {
-  restoreSidebarState();
-});
+document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setSidebarState(false));
+window.addEventListener("resize", restoreSidebarState);
 
 // Topbar Dropdowns
 const dropdowns = document.querySelectorAll(".dropdown");
@@ -632,7 +704,7 @@ document.getElementById("quickBackupBtn")?.addEventListener("click", () => {
   switchSettingsTab("dataprivacy");
 });
 
-// Mobile Swipe-to-Open / Close Sidebar (ChatGPT style)
+// Mobile Swipe-to-Open / Close Sidebar
 (function setupSwipeSidebar() {
   let startX = 0;
   let startY = 0;
@@ -715,7 +787,7 @@ document.querySelectorAll(".settings-tab").forEach((t) => {
   t.addEventListener("click", () => switchSettingsTab(t.dataset.settingsTab));
 });
 
-// Dark / Light mode buttons
+// Dark / Light mode
 document.getElementById("setDarkBtn")?.addEventListener("click", () => {
   document.documentElement.setAttribute("data-theme", "dark");
   localStorage.setItem("mh_theme", "dark");
@@ -764,9 +836,8 @@ document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) 
 });
 
 onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    await loadExtraAdminEmailsOnce();
-  }
+  if (user) await loadExtraAdminEmailsOnce();
+
   if (user && isAuthorizedAdminEmail(user.email)) {
     currentAdmin = user;
     document.getElementById("loginGate")?.classList.add("hidden");
@@ -788,9 +859,7 @@ onAuthStateChanged(auth, async (user) => {
     }
     refreshIcons();
   } else {
-    if (user) {
-      await signOut(auth).catch(() => {});
-    }
+    if (user) await signOut(auth).catch(() => {});
     currentAdmin = null;
     document.getElementById("adminApp")?.classList.add("hidden");
     document.getElementById("loginGate")?.classList.remove("hidden");
@@ -1028,8 +1097,13 @@ function startListeners() {
     };
     maxUploadKb = Math.min(950, Math.max(100, Number(customizeConfig.maxUploadKb) || 700));
     updateUploadLimitLabels();
-    fillCustomizeForm(customizeConfig);
-    fillSettingsCustomizeForm(customizeConfig);
+
+    if (!dirtyCustomizeForms.has("tabIdentityForm")) fillTabIdentityForm(customizeConfig);
+    if (!dirtyCustomizeForms.has("homeCustomizeForm")) fillHomeCustomizeForm(customizeConfig);
+    if (!dirtyCustomizeForms.has("customizeForm")) fillThemeColorsForm(customizeConfig);
+    if (!dirtyCustomizeForms.has("productsBannerCustomizeForm")) fillProductsBannerForm(customizeConfig);
+    if (!dirtyCustomizeForms.has("settingsCustomizeForm")) fillSettingsCustomizeForm(customizeConfig);
+
     applyAdminCustomize(customizeConfig);
   });
 
@@ -1147,7 +1221,7 @@ function updateSidebarBadges() {
 }
 
 /* ==========================================================================
-   9. DASHBOARD (9 KPI CARDS + WORKING DATE RANGE + TRAFFIC CHART + ACTIVITY)
+   9. DASHBOARD (3x3 KPI GRID + WORKING DATE RANGE + CHART + ACTIVITY)
    ========================================================================== */
 const dashRangeEl = document.getElementById("dashDateRangeSelect");
 if (dashRangeEl) {
@@ -1158,10 +1232,7 @@ function computeTrendText(curr, prev, fallbackText) {
   if (prev > 0) {
     const pct = (((curr - prev) / prev) * 100).toFixed(1);
     const up = curr >= prev;
-    return {
-      text: `${up ? "↑" : "↓"} ${Math.abs(Number(pct))}% vs prev`,
-      cls: up ? "up" : "down"
-    };
+    return { text: `${up ? "↑" : "↓"} ${Math.abs(Number(pct))}% vs prev`, cls: up ? "up" : "down" };
   }
   if (curr > 0) return { text: `↑ ${formatNumber(curr)} new`, cls: "up" };
   return { text: fallbackText, cls: "" };
@@ -1388,7 +1459,7 @@ function getActivityIcon(action) {
   if (a.includes("community") || a.includes("post")) return "message-square";
   if (a.includes("social") || a.includes("link")) return "link";
   if (a.includes("newsletter")) return "mail";
-  if (a.includes("customize") || a.includes("theme") || a.includes("tab")) return "paintbrush";
+  if (a.includes("home") || a.includes("banner") || a.includes("customize") || a.includes("theme") || a.includes("tab")) return "paintbrush";
   if (a.includes("backup") || a.includes("restore") || a.includes("admin")) return "shield-check";
   return "activity";
 }
@@ -1417,57 +1488,52 @@ function renderDashboardActivity() {
 }
 
 /* ==========================================================================
-   10. CUSTOMIZE TAB (THEME, TAB ICON/NAME, BG PHOTO, COLORS)
+   10. CUSTOMIZE TAB (4 SEPARATE FORMS — SAVE ONLY ON UPDATE BUTTON CLICK)
    ========================================================================== */
-const COLOR_FIELDS = [
-  { id: "custAccentColor", key: "accentColor" },
-  { id: "custButtonTextColor", key: "buttonTextColor" },
-  { id: "custHeadingColor", key: "headingColor" },
-  { id: "custTextColor", key: "textColor" },
-  { id: "custMutedTextColor", key: "mutedTextColor" },
-  { id: "custCardColor", key: "cardColor" },
-  { id: "custBodyBgColor", key: "bodyBgColor" }
-];
-
-function darkenHex(hex, percent = 14) {
-  const clean = String(hex || "").replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(clean)) return hex;
-  const num = parseInt(clean, 16);
-  const f = 1 - percent / 100;
-  const r = Math.max(0, Math.round(((num >> 16) & 255) * f));
-  const g = Math.max(0, Math.round(((num >> 8) & 255) * f));
-  const b = Math.max(0, Math.round((num & 255) * f));
-  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+function watchCustomizeDirty(formId) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.addEventListener("input", () => dirtyCustomizeForms.add(formId));
+  form.addEventListener("change", () => dirtyCustomizeForms.add(formId));
 }
 
-function hexToRgba(hex, alpha = 0.14) {
-  const clean = String(hex || "").replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(clean)) return "";
-  const num = parseInt(clean, 16);
-  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+[
+  "tabIdentityForm",
+  "homeCustomizeForm",
+  "customizeForm",
+  "productsBannerCustomizeForm",
+  "settingsCustomizeForm"
+].forEach(watchCustomizeDirty);
+
+function setPreviewBg(previewId, src, emptyText) {
+  const el = document.getElementById(previewId);
+  if (!el) return;
+  if (isSafeImgSrc(src)) {
+    el.style.backgroundImage = `url("${safeCssBgUrl(src)}")`;
+    el.innerHTML = "";
+  } else {
+    el.style.backgroundImage = "";
+    el.innerHTML = `<span class="muted-text">${escapeHtml(emptyText)}</span>`;
+  }
 }
 
-COLOR_FIELDS.forEach(({ id }) => {
-  const picker = document.getElementById(id);
-  const hexIn = document.getElementById(`${id}Hex`);
-  picker?.addEventListener("input", () => { if (hexIn) hexIn.value = picker.value; });
-  hexIn?.addEventListener("input", () => {
-    const val = hexIn.value.trim();
-    if (/^#[0-9a-f]{6}$/i.test(val) && picker) picker.value = val;
-  });
-});
+/* ---- 10A. Browser Tab Identity ---- */
+function fillTabIdentityForm(cfg) {
+  document.getElementById("custTabTitle").value = cfg.tabTitle || "MinecraftHangout";
+  document.getElementById("custTabTitlePreview").textContent = cfg.tabTitle || "MinecraftHangout";
+  document.getElementById("custFaviconUrl").value = (cfg.favicon || "").startsWith("http") ? cfg.favicon : "";
+  document.getElementById("custFaviconPreview").src = isSafeImgSrc(cfg.favicon) ? cfg.favicon : "images.jpeg";
+  document.getElementById("custFaviconFileName").textContent = cfg.favicon ? "Custom icon set" : "Default icon";
+}
 
 document.getElementById("custTabTitle")?.addEventListener("input", (e) => {
   document.getElementById("custTabTitlePreview").textContent = e.target.value.trim() || "MinecraftHangout";
 });
 
-document.getElementById("custBgOverlay")?.addEventListener("input", (e) => {
-  document.getElementById("custBgOverlayVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
-});
-
 bindImageFileInput("custFaviconFile", "custFaviconFileName", 300, (dataUrl) => {
   custFaviconDataUrl = dataUrl;
   custFaviconRemoved = false;
+  dirtyCustomizeForms.add("tabIdentityForm");
   document.getElementById("custFaviconPreview").src = dataUrl;
 });
 
@@ -1482,67 +1548,177 @@ document.getElementById("custFaviconUrl")?.addEventListener("input", (e) => {
 document.getElementById("custClearFaviconBtn")?.addEventListener("click", () => {
   custFaviconDataUrl = "";
   custFaviconRemoved = true;
+  dirtyCustomizeForms.add("tabIdentityForm");
   document.getElementById("custFaviconFile").value = "";
   document.getElementById("custFaviconUrl").value = "";
-  document.getElementById("custFaviconFileName").textContent = "Default icon";
+  document.getElementById("custFaviconFileName").textContent = "Default icon (click Update)";
   document.getElementById("custFaviconPreview").src = "images.jpeg";
+});
+
+document.getElementById("tabIdentityForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const favUrl = document.getElementById("custFaviconUrl").value.trim();
+  const finalFavicon = custFaviconRemoved ? "" : (custFaviconDataUrl || favUrl || customizeConfig.favicon || "");
+  if (finalFavicon && !isSafeImgSrc(finalFavicon)) return showToast("Invalid favicon URL.");
+
+  const tabTitle = document.getElementById("custTabTitle").value.trim() || "MinecraftHangout";
+  await setDoc(doc(db, "site_config", "customize"), { tabTitle, favicon: finalFavicon }, { merge: true });
+
+  custFaviconDataUrl = "";
+  custFaviconRemoved = false;
+  dirtyCustomizeForms.delete("tabIdentityForm");
+  await logAdminAction("Tab Identity Updated", tabTitle);
+  showToast("Tab name & icon updated live!");
+});
+
+/* ---- 10B. Home Page Banner & Content (Below Browser Tab Identity) ---- */
+const HOME_TEXT_FIELDS = [
+  { id: "custHomeHeroTitlePrefix", key: "homeHeroTitlePrefix" },
+  { id: "custHomeHeroHighlight", key: "homeHeroHighlight" },
+  { id: "custHomeHeroSubtitle", key: "homeHeroSubtitle" },
+  { id: "custHomeSearchPlaceholder", key: "homeSearchPlaceholder" },
+  { id: "custHomeCat1Title", key: "homeCat1Title" },
+  { id: "custHomeCat1Sub", key: "homeCat1Sub" },
+  { id: "custHomeCat2Title", key: "homeCat2Title" },
+  { id: "custHomeCat2Sub", key: "homeCat2Sub" },
+  { id: "custHomeCat3Title", key: "homeCat3Title" },
+  { id: "custHomeCat3Sub", key: "homeCat3Sub" },
+  { id: "custHomeCat4Title", key: "homeCat4Title" },
+  { id: "custHomeCat4Sub", key: "homeCat4Sub" },
+  { id: "custHomeCat5Title", key: "homeCat5Title" },
+  { id: "custHomeCat5Sub", key: "homeCat5Sub" },
+  { id: "custHomeCol1Heading", key: "homeCol1Heading" },
+  { id: "custHomeCol2Heading", key: "homeCol2Heading" },
+  { id: "custHomeCol3Heading", key: "homeCol3Heading" }
+];
+
+function fillHomeCustomizeForm(cfg) {
+  HOME_TEXT_FIELDS.forEach(({ id, key }) => {
+    const el = document.getElementById(id);
+    if (el) el.value = String(cfg[key] || "").trim() || DEFAULT_HOME_CFG[key];
+  });
+
+  document.getElementById("custHomeHeroUrl").value = (cfg.homeHeroBg || "").startsWith("http") ? cfg.homeHeroBg : "";
+  setPreviewBg("custHomeHeroPreview", cfg.homeHeroBg, "No home banner photo set");
+  document.getElementById("custHomeHeroFileName").textContent = cfg.homeHeroBg ? "Custom banner set" : "Default gradient";
+
+  const ov = typeof cfg.homeHeroOverlay === "number" ? cfg.homeHeroOverlay : DEFAULT_HOME_CFG.homeHeroOverlay;
+  document.getElementById("custHomeHeroOverlay").value = String(ov);
+  document.getElementById("custHomeHeroOverlayVal").textContent = `${Math.round(ov * 100)}%`;
+}
+
+document.getElementById("custHomeHeroOverlay")?.addEventListener("input", (e) => {
+  document.getElementById("custHomeHeroOverlayVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+});
+
+bindImageFileInput("custHomeHeroFile", "custHomeHeroFileName", () => maxUploadKb, (dataUrl) => {
+  custHomeHeroDataUrl = dataUrl;
+  custHomeHeroRemoved = false;
+  dirtyCustomizeForms.add("homeCustomizeForm");
+  setPreviewBg("custHomeHeroPreview", dataUrl, "No home banner photo set");
+});
+
+document.getElementById("custHomeHeroUrl")?.addEventListener("input", (e) => {
+  const url = e.target.value.trim();
+  if (isSafeImgSrc(url)) {
+    custHomeHeroRemoved = false;
+    setPreviewBg("custHomeHeroPreview", url, "No home banner photo set");
+  }
+});
+
+document.getElementById("custClearHomeHeroBtn")?.addEventListener("click", () => {
+  custHomeHeroDataUrl = "";
+  custHomeHeroRemoved = true;
+  dirtyCustomizeForms.add("homeCustomizeForm");
+  document.getElementById("custHomeHeroFile").value = "";
+  document.getElementById("custHomeHeroUrl").value = "";
+  document.getElementById("custHomeHeroFileName").textContent = "Default gradient (click Update)";
+  setPreviewBg("custHomeHeroPreview", "", "No home banner photo set");
+});
+
+document.getElementById("homeCustomizeForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const bgUrl = document.getElementById("custHomeHeroUrl").value.trim();
+  const finalHomeBg = custHomeHeroRemoved ? "" : (custHomeHeroDataUrl || bgUrl || customizeConfig.homeHeroBg || "");
+  if (finalHomeBg && !isSafeImgSrc(finalHomeBg)) return showToast("Invalid home banner URL.");
+
+  const payload = {
+    homeHeroBg: finalHomeBg,
+    homeHeroOverlay: parseFloat(document.getElementById("custHomeHeroOverlay").value) || DEFAULT_HOME_CFG.homeHeroOverlay
+  };
+  HOME_TEXT_FIELDS.forEach(({ id, key }) => {
+    payload[key] = document.getElementById(id)?.value.trim() || DEFAULT_HOME_CFG[key];
+  });
+
+  await setDoc(doc(db, "site_config", "customize"), payload, { merge: true });
+  custHomeHeroDataUrl = "";
+  custHomeHeroRemoved = false;
+  dirtyCustomizeForms.delete("homeCustomizeForm");
+  await logAdminAction("Home Page Updated", payload.homeHeroHighlight);
+  showToast("Home Page updated live!");
+});
+
+document.getElementById("resetHomeCustomizeBtn")?.addEventListener("click", async () => {
+  if (!window.confirm("Reset Home Page banner, categories, and headings to default?")) return;
+  await setDoc(doc(db, "site_config", "customize"), { ...DEFAULT_HOME_CFG }, { merge: true });
+  custHomeHeroDataUrl = "";
+  custHomeHeroRemoved = false;
+  dirtyCustomizeForms.delete("homeCustomizeForm");
+  await logAdminAction("Home Page Reset", "Defaults restored");
+  showToast("Home Page reset to default!");
+});
+
+/* ---- 10C. Global Theme Wallpaper, Site Colours & Product Price Colours ---- */
+COLOR_FIELDS.forEach(({ id }) => {
+  const picker = document.getElementById(id);
+  const hexIn = document.getElementById(`${id}Hex`);
+  picker?.addEventListener("input", () => { if (hexIn) hexIn.value = picker.value; });
+  hexIn?.addEventListener("input", () => {
+    const val = hexIn.value.trim();
+    if (/^#[0-9a-f]{6}$/i.test(val) && picker) picker.value = val;
+  });
+});
+
+document.getElementById("custBgOverlay")?.addEventListener("input", (e) => {
+  document.getElementById("custBgOverlayVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
 });
 
 bindImageFileInput("custBgFile", "custBgFileName", () => maxUploadKb, (dataUrl) => {
   custBgDataUrl = dataUrl;
   custBgRemoved = false;
-  const prev = document.getElementById("custBgPreview");
-  prev.style.backgroundImage = `url("${dataUrl}")`;
-  prev.innerHTML = "";
+  dirtyCustomizeForms.add("customizeForm");
+  setPreviewBg("custBgPreview", dataUrl, "No background image set");
 });
 
 document.getElementById("custBgUrl")?.addEventListener("input", (e) => {
   const url = e.target.value.trim();
-  const prev = document.getElementById("custBgPreview");
   if (isSafeImgSrc(url)) {
     custBgRemoved = false;
-    prev.style.backgroundImage = `url("${url}")`;
-    prev.innerHTML = "";
+    setPreviewBg("custBgPreview", url, "No background image set");
   }
 });
 
 document.getElementById("custClearBgBtn")?.addEventListener("click", () => {
   custBgDataUrl = "";
   custBgRemoved = true;
+  dirtyCustomizeForms.add("customizeForm");
   document.getElementById("custBgFile").value = "";
   document.getElementById("custBgUrl").value = "";
-  document.getElementById("custBgFileName").textContent = "No background photo";
-  const prev = document.getElementById("custBgPreview");
-  prev.style.backgroundImage = "";
-  prev.innerHTML = `<span class="muted-text">No background image set</span>`;
+  document.getElementById("custBgFileName").textContent = "No background photo (click Update)";
+  setPreviewBg("custBgPreview", "", "No background image set");
 });
 
-function fillCustomizeForm(cfg) {
-  document.getElementById("custTabTitle").value = cfg.tabTitle || "MinecraftHangout";
-  document.getElementById("custTabTitlePreview").textContent = cfg.tabTitle || "MinecraftHangout";
-
-  document.getElementById("custFaviconUrl").value = (cfg.favicon || "").startsWith("http") ? cfg.favicon : "";
-  document.getElementById("custFaviconPreview").src = isSafeImgSrc(cfg.favicon) ? cfg.favicon : "images.jpeg";
-  document.getElementById("custFaviconFileName").textContent = cfg.favicon ? "Custom icon set" : "Default icon";
-
+function fillThemeColorsForm(cfg) {
   document.getElementById("custBgUrl").value = (cfg.bgImage || "").startsWith("http") ? cfg.bgImage : "";
-  const bgPrev = document.getElementById("custBgPreview");
-  if (isSafeImgSrc(cfg.bgImage)) {
-    bgPrev.style.backgroundImage = `url("${cfg.bgImage}")`;
-    bgPrev.innerHTML = "";
-    document.getElementById("custBgFileName").textContent = "Custom photo set";
-  } else {
-    bgPrev.style.backgroundImage = "";
-    bgPrev.innerHTML = `<span class="muted-text">No background image set</span>`;
-    document.getElementById("custBgFileName").textContent = "No background photo";
-  }
+  setPreviewBg("custBgPreview", cfg.bgImage, "No background image set");
+  document.getElementById("custBgFileName").textContent = cfg.bgImage ? "Custom photo set" : "No background photo";
 
   const ov = typeof cfg.bgOverlay === "number" ? cfg.bgOverlay : 0.72;
   document.getElementById("custBgOverlay").value = String(ov);
   document.getElementById("custBgOverlayVal").textContent = `${Math.round(ov * 100)}%`;
 
   COLOR_FIELDS.forEach(({ id, key }) => {
-    const val = /^#[0-9a-f]{6}$/i.test(cfg[key] || "") ? cfg[key] : DEFAULT_CUSTOMIZE[key];
+    const val = /^#[0-9a-f]{6}$/i.test(cfg[key] || "") ? cfg[key] : DEFAULT_THEME_COLORS[key];
     const picker = document.getElementById(id);
     const hexIn = document.getElementById(`${id}Hex`);
     if (picker) picker.value = val;
@@ -1564,17 +1740,22 @@ function applyAdminCustomize(cfg) {
   const bgLayer = document.getElementById("adminCustomBgLayer");
   const bgOverlay = document.getElementById("adminCustomBgOverlay");
 
+  const resetVars = [
+    "--accent", "--accent-hover", "--accent-soft", "--accent-text",
+    "--heading-color", "--text-main", "--text-muted", "--bg-surface", "--bg-body",
+    "--prod-price-color", "--prod-orig-color", "--prod-discount-color", "--prod-discount-bg"
+  ];
+
   if (cfg.applyToAdmin === false) {
     bgLayer?.classList.add("hidden");
     bgOverlay?.classList.add("hidden");
-    ["--accent", "--accent-hover", "--accent-soft", "--accent-text", "--heading-color", "--text-main", "--text-muted", "--bg-surface", "--bg-body"]
-      .forEach((v) => root.style.removeProperty(v));
+    resetVars.forEach((v) => root.style.removeProperty(v));
     return;
   }
 
   if (bgLayer && bgOverlay) {
     if (isSafeImgSrc(cfg.bgImage)) {
-      bgLayer.style.backgroundImage = `url("${cfg.bgImage}")`;
+      bgLayer.style.backgroundImage = `url("${safeCssBgUrl(cfg.bgImage)}")`;
       bgLayer.classList.remove("hidden");
       const dim = typeof cfg.bgOverlay === "number" ? cfg.bgOverlay : 0.72;
       bgOverlay.style.background = `rgba(14, 16, 20, ${Math.min(0.95, Math.max(0, dim))})`;
@@ -1605,22 +1786,24 @@ function applyAdminCustomize(cfg) {
   setVar("--text-muted", cfg.mutedTextColor);
   setVar("--bg-surface", cfg.cardColor);
   setVar("--bg-body", cfg.bodyBgColor);
+
+  // Product price colours mirrored inside Admin Product Manager cards
+  setVar("--prod-price-color", cfg.prodPriceColor);
+  setVar("--prod-orig-color", cfg.prodOrigColor);
+  if (setVar("--prod-discount-color", cfg.prodDiscountColor)) {
+    root.style.setProperty("--prod-discount-bg", hexToRgba(cfg.prodDiscountColor, 0.15));
+  } else {
+    root.style.removeProperty("--prod-discount-bg");
+  }
 }
 
 document.getElementById("customizeForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const favUrl = document.getElementById("custFaviconUrl").value.trim();
   const bgUrl = document.getElementById("custBgUrl").value.trim();
-
-  const finalFavicon = custFaviconRemoved ? "" : (custFaviconDataUrl || favUrl || customizeConfig.favicon || "");
   const finalBg = custBgRemoved ? "" : (custBgDataUrl || bgUrl || customizeConfig.bgImage || "");
-
-  if (finalFavicon && !isSafeImgSrc(finalFavicon)) return showToast("Invalid favicon URL.");
   if (finalBg && !isSafeImgSrc(finalBg)) return showToast("Invalid background image URL.");
 
   const payload = {
-    tabTitle: document.getElementById("custTabTitle").value.trim() || "MinecraftHangout",
-    favicon: finalFavicon,
     bgImage: finalBg,
     bgOverlay: parseFloat(document.getElementById("custBgOverlay").value) || 0.72,
     applyToAdmin: document.getElementById("custApplyToAdmin").checked
@@ -1628,31 +1811,102 @@ document.getElementById("customizeForm")?.addEventListener("submit", async (e) =
 
   COLOR_FIELDS.forEach(({ id, key }) => {
     const hex = document.getElementById(`${id}Hex`)?.value.trim() || "";
-    payload[key] = /^#[0-9a-f]{6}$/i.test(hex) ? hex : DEFAULT_CUSTOMIZE[key];
+    payload[key] = /^#[0-9a-f]{6}$/i.test(hex) ? hex : DEFAULT_THEME_COLORS[key];
   });
 
   await setDoc(doc(db, "site_config", "customize"), payload, { merge: true });
-  custFaviconDataUrl = "";
   custBgDataUrl = "";
-  custFaviconRemoved = false;
   custBgRemoved = false;
-  await logAdminAction("Theme Customized", payload.tabTitle);
-  showToast("Customize settings saved live!");
+  dirtyCustomizeForms.delete("customizeForm");
+  await logAdminAction("Theme & Colors Updated", "Site & Product Price Colors");
+  showToast("Theme & product price colours updated live!");
 });
 
 document.getElementById("custResetBtn")?.addEventListener("click", async () => {
-  if (!window.confirm("Reset tab icon, name, background photo, and all colors back to default?")) return;
-  await setDoc(doc(db, "site_config", "customize"), {
-    ...DEFAULT_CUSTOMIZE,
-    maxUploadKb: customizeConfig.maxUploadKb || 700,
-    tabNames: customizeConfig.tabNames || { ...DEFAULT_TAB_LABELS }
-  });
-  custFaviconDataUrl = "";
+  if (!window.confirm("Reset wallpaper, theme colors, and product price colors to default?")) return;
+  await setDoc(
+    doc(db, "site_config", "customize"),
+    { bgImage: "", bgOverlay: 0.72, applyToAdmin: true, ...DEFAULT_THEME_COLORS },
+    { merge: true }
+  );
   custBgDataUrl = "";
-  custFaviconRemoved = false;
   custBgRemoved = false;
-  await logAdminAction("Theme Reset", "Restored default colors & tab identity");
-  showToast("Theme reset to default!");
+  dirtyCustomizeForms.delete("customizeForm");
+  await logAdminAction("Theme Reset", "Default colors restored");
+  showToast("Theme colours reset to default!");
+});
+
+/* ---- 10D. Products Page Banner (Very Bottom of Customize) ---- */
+function fillProductsBannerForm(cfg) {
+  document.getElementById("custProdHeroTitle").value = cfg.productsHeroTitle || DEFAULT_PRODUCTS_HERO.productsHeroTitle;
+  document.getElementById("custProdHeroSubtitle").value = cfg.productsHeroSubtitle || DEFAULT_PRODUCTS_HERO.productsHeroSubtitle;
+  document.getElementById("custProdHeroUrl").value = (cfg.productsHeroBg || "").startsWith("http") ? cfg.productsHeroBg : "";
+  setPreviewBg("custProdHeroPreview", cfg.productsHeroBg, "No products banner photo set");
+  document.getElementById("custProdHeroFileName").textContent = cfg.productsHeroBg ? "Custom banner set" : "Default gradient";
+
+  const ov = typeof cfg.productsHeroOverlay === "number" ? cfg.productsHeroOverlay : DEFAULT_PRODUCTS_HERO.productsHeroOverlay;
+  document.getElementById("custProdHeroOverlay").value = String(ov);
+  document.getElementById("custProdHeroOverlayVal").textContent = `${Math.round(ov * 100)}%`;
+}
+
+document.getElementById("custProdHeroOverlay")?.addEventListener("input", (e) => {
+  document.getElementById("custProdHeroOverlayVal").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+});
+
+bindImageFileInput("custProdHeroFile", "custProdHeroFileName", () => maxUploadKb, (dataUrl) => {
+  custProdHeroDataUrl = dataUrl;
+  custProdHeroRemoved = false;
+  dirtyCustomizeForms.add("productsBannerCustomizeForm");
+  setPreviewBg("custProdHeroPreview", dataUrl, "No products banner photo set");
+});
+
+document.getElementById("custProdHeroUrl")?.addEventListener("input", (e) => {
+  const url = e.target.value.trim();
+  if (isSafeImgSrc(url)) {
+    custProdHeroRemoved = false;
+    setPreviewBg("custProdHeroPreview", url, "No products banner photo set");
+  }
+});
+
+document.getElementById("custClearProdHeroBtn")?.addEventListener("click", () => {
+  custProdHeroDataUrl = "";
+  custProdHeroRemoved = true;
+  dirtyCustomizeForms.add("productsBannerCustomizeForm");
+  document.getElementById("custProdHeroFile").value = "";
+  document.getElementById("custProdHeroUrl").value = "";
+  document.getElementById("custProdHeroFileName").textContent = "Default gradient (click Update)";
+  setPreviewBg("custProdHeroPreview", "", "No products banner photo set");
+});
+
+document.getElementById("productsBannerCustomizeForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const bgUrl = document.getElementById("custProdHeroUrl").value.trim();
+  const finalBg = custProdHeroRemoved ? "" : (custProdHeroDataUrl || bgUrl || customizeConfig.productsHeroBg || "");
+  if (finalBg && !isSafeImgSrc(finalBg)) return showToast("Invalid products banner URL.");
+
+  const payload = {
+    productsHeroTitle: document.getElementById("custProdHeroTitle").value.trim() || DEFAULT_PRODUCTS_HERO.productsHeroTitle,
+    productsHeroSubtitle: document.getElementById("custProdHeroSubtitle").value.trim() || DEFAULT_PRODUCTS_HERO.productsHeroSubtitle,
+    productsHeroBg: finalBg,
+    productsHeroOverlay: parseFloat(document.getElementById("custProdHeroOverlay").value) || DEFAULT_PRODUCTS_HERO.productsHeroOverlay
+  };
+
+  await setDoc(doc(db, "site_config", "customize"), payload, { merge: true });
+  custProdHeroDataUrl = "";
+  custProdHeroRemoved = false;
+  dirtyCustomizeForms.delete("productsBannerCustomizeForm");
+  await logAdminAction("Products Banner Updated", payload.productsHeroTitle);
+  showToast("Products banner updated live!");
+});
+
+document.getElementById("resetProdHeroBtn")?.addEventListener("click", async () => {
+  if (!window.confirm("Reset Products Page banner to default?")) return;
+  await setDoc(doc(db, "site_config", "customize"), { ...DEFAULT_PRODUCTS_HERO }, { merge: true });
+  custProdHeroDataUrl = "";
+  custProdHeroRemoved = false;
+  dirtyCustomizeForms.delete("productsBannerCustomizeForm");
+  await logAdminAction("Products Banner Reset", "Defaults restored");
+  showToast("Products banner reset!");
 });
 
 /* ==========================================================================
@@ -1690,6 +1944,7 @@ document.getElementById("settingsCustomizeForm")?.addEventListener("submit", asy
   await setDoc(doc(db, "site_config", "customize"), { tabNames, maxUploadKb: clampedKb }, { merge: true });
   maxUploadKb = clampedKb;
   updateUploadLimitLabels();
+  dirtyCustomizeForms.delete("settingsCustomizeForm");
   await logAdminAction("Tabs & Upload Limit Updated", `Max ${clampedKb}KB`);
   showToast("Website tab names & upload limit saved live!");
 });
@@ -1701,12 +1956,13 @@ document.getElementById("resetTabCustomizeBtn")?.addEventListener("click", async
     { tabNames: { ...DEFAULT_TAB_LABELS }, maxUploadKb: 700 },
     { merge: true }
   );
+  dirtyCustomizeForms.delete("settingsCustomizeForm");
   await logAdminAction("Tab Names Reset", "Defaults restored (700KB)");
   showToast("Tab names & upload limit reset!");
 });
 
 /* ==========================================================================
-   12. SETTINGS -> DATA & PRIVACY (SEPARATE BACKUPS, RESTORE, AUTH, ADMINS)
+   12. SETTINGS -> DATA & PRIVACY (BACKUPS, RESTORE, AUTH, ADMINS)
    ========================================================================== */
 function triggerJsonDownload(filename, payloadObj) {
   const blob = new Blob([JSON.stringify(payloadObj, null, 2)], { type: "application/json" });
@@ -1719,7 +1975,6 @@ function triggerJsonDownload(filename, payloadObj) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
-// 1) Download Main Website Data
 document.getElementById("exportMainSiteBtn")?.addEventListener("click", () => {
   const day = new Date().toISOString().slice(0, 10);
   triggerJsonDownload(`mh-main-website-backup-${day}.json`, {
@@ -1742,7 +1997,6 @@ document.getElementById("exportMainSiteBtn")?.addEventListener("click", () => {
   showToast("Main Website backup downloaded!");
 });
 
-// 2) Download Admin Panel Data
 document.getElementById("exportAdminDataBtn")?.addEventListener("click", () => {
   const day = new Date().toISOString().slice(0, 10);
   triggerJsonDownload(`mh-admin-panel-backup-${day}.json`, {
@@ -1766,29 +2020,23 @@ document.getElementById("exportAdminDataBtn")?.addEventListener("click", () => {
   showToast("Admin Panel backup downloaded!");
 });
 
-// 3) Download Users Data
 document.getElementById("exportUsersBtn")?.addEventListener("click", () => {
   const day = new Date().toISOString().slice(0, 10);
   triggerJsonDownload(`mh-users-backup-${day}.json`, {
     backupType: "users",
     exportedAt: new Date().toISOString(),
-    data: {
-      users: allUsers
-    }
+    data: { users: allUsers }
   });
   logAdminAction("Users Backup", `${allUsers.length} users exported`);
   showToast(`Users backup downloaded (${allUsers.length} users)!`);
 });
 
-// Restore JSON backup into Firestore
 document.getElementById("importBackupFile")?.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   document.getElementById("importBackupFileName").textContent = file.name;
   const reader = new FileReader();
-  reader.onload = (ev) => {
-    pendingRestoreJsonText = String(ev.target.result || "");
-  };
+  reader.onload = (ev) => { pendingRestoreJsonText = String(ev.target.result || ""); };
   reader.readAsText(file);
 });
 
@@ -1835,7 +2083,6 @@ document.getElementById("restoreBackupBtn")?.addEventListener("click", async () 
   }
 
   try {
-    // Support both new structured { data: { ... } } and legacy flat backups
     const src = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
 
     await restoreCollection("mods", src.mods);
@@ -1861,7 +2108,6 @@ document.getElementById("restoreBackupBtn")?.addEventListener("click", async () 
       }
     }
 
-    // Legacy flat config fallbacks
     if (src.siteConfig && typeof src.siteConfig === "object") {
       await setDoc(doc(db, "site_config", "main"), src.siteConfig, { merge: true });
       restoredCount++;
@@ -1893,7 +2139,6 @@ document.getElementById("restoreBackupBtn")?.addEventListener("click", async () 
   }
 });
 
-// Change Firebase Admin Email (uses verifyBeforeUpdateEmail for Email Enumeration Protection)
 document.getElementById("adminChangeEmailForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("adminEmailStatusMsg");
@@ -1909,7 +2154,6 @@ document.getElementById("adminChangeEmailForm")?.addEventListener("submit", asyn
     const cred = EmailAuthProvider.credential(auth.currentUser.email, curPass);
     await reauthenticateWithCredential(auth.currentUser, cred);
 
-    // Pre-authorize the new email in admin_access so user won't get locked out after verifying
     if (!isAuthorizedAdminEmail(newEmail)) {
       const updated = Array.from(new Set([...extraAdminEmails, newEmail]));
       await setDoc(doc(db, "site_config", "admin_access"), { emails: updated }, { merge: true });
@@ -1928,7 +2172,6 @@ document.getElementById("adminChangeEmailForm")?.addEventListener("submit", asyn
   }
 });
 
-// Change Firebase Admin Password
 document.getElementById("adminChangePassForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const statusEl = document.getElementById("adminPassStatusMsg");
@@ -1954,7 +2197,6 @@ document.getElementById("adminChangePassForm")?.addEventListener("submit", async
   }
 });
 
-// Manage Admin Access Emails
 function renderAdminEmailsList() {
   const listEl = document.getElementById("adminEmailsList");
   if (!listEl) return;
@@ -2365,7 +2607,7 @@ document.getElementById("copyBioUrlBtn")?.addEventListener("click", () => {
 });
 
 /* ==========================================================================
-   14. SOCIAL LINKS ANALYTICS (WORKING DATE RANGE) & NEWSLETTER SUBSCRIBERS
+   14. SOCIAL LINKS ANALYTICS (WORKING DATE RANGE) & NEWSLETTER
    ========================================================================== */
 const slRangeEl = document.getElementById("slDateRangeSelect");
 if (slRangeEl) {
@@ -2568,7 +2810,7 @@ document.getElementById("slSendNewsletterForm")?.addEventListener("submit", asyn
 });
 
 /* ==========================================================================
-   15. MODS MANAGER (HIDDEN HASHTAGS: SEARCHABLE + EDIT-ONLY)
+   15. MODS MANAGER (HIDDEN HASHTAGS: EDIT-ONLY)
    ========================================================================== */
 bindImageFileInput("modThumbFile", "modThumbFileName", () => maxUploadKb, (dataUrl) => {
   modThumbDataUrl = dataUrl;
@@ -2637,7 +2879,6 @@ function renderModsGrid() {
   list.forEach((m) => {
     const c = document.createElement("div");
     c.className = "item-card";
-    // Hashtags deliberately NOT rendered on card
     c.innerHTML = `
       <div class="item-thumb">${isSafeImgSrc(m.thumb) ? `<img src="${escapeHtml(m.thumb)}" alt="${escapeHtml(m.title)}" />` : `<i data-lucide="blocks"></i>`}</div>
       <div class="item-body">
@@ -2678,7 +2919,7 @@ function renderModsGrid() {
 }
 
 /* ==========================================================================
-   16. MINECRAFT PNGS SECTION (HIDDEN HASHTAGS: SEARCHABLE + EDIT-ONLY)
+   16. MINECRAFT PNGS SECTION (HIDDEN HASHTAGS: EDIT-ONLY)
    ========================================================================== */
 bindImageFileInput("pngThumbFile", "pngThumbFileName", () => maxUploadKb, (dataUrl) => {
   pngThumbDataUrl = dataUrl;
@@ -2741,7 +2982,6 @@ function renderPngsGrid() {
   list.forEach((item) => {
     const c = document.createElement("div");
     c.className = "item-card";
-    // Hashtags deliberately NOT rendered on card — visible only inside Edit modal
     c.innerHTML = `
       <div class="item-thumb">${isSafeImgSrc(item.thumb) ? `<img src="${escapeHtml(item.thumb)}" alt="${escapeHtml(item.title)}" />` : `<i data-lucide="image"></i>`}</div>
       <div class="item-body">
@@ -2840,7 +3080,6 @@ function renderCommunityGrid() {
   list.forEach((item) => {
     const c = document.createElement("div");
     c.className = "item-card";
-    // Hashtags deliberately NOT shown on card
     c.innerHTML = `
       <div class="item-thumb">${isSafeImgSrc(item.thumb) ? `<img src="${escapeHtml(item.thumb)}" alt="${escapeHtml(item.title)}" />` : `<i data-lucide="camera"></i>`}</div>
       <div class="item-body">
@@ -2979,7 +3218,6 @@ function renderProductsGrid() {
 
     const c = document.createElement("div");
     c.className = "item-card";
-    // Hashtags deliberately hidden on card
     c.innerHTML = `
       <div class="item-thumb" style="background:#fff;">${isSafeImgSrc(p.thumb) ? `<img src="${escapeHtml(p.thumb)}" alt="${escapeHtml(p.title)}" />` : `<i data-lucide="shopping-bag" style="color:#0f172a;"></i>`}</div>
       <div class="item-body">
